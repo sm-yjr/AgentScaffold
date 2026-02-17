@@ -41,6 +41,7 @@ Every scaffold must include the following paths:
 - `AGENTS.md` is map-style and line-bounded (target 80-130 lines)
 - `docs/` is treated as system of record
 - Mechanical validation exists both locally and in CI
+- Fresh scaffold output includes an initial git commit when repository has no `HEAD`
 - Plan artifacts preserve progress logs and decision logs in-repo
 - Package manager is explicitly configured by template
 - Application framework baseline is present by template
@@ -90,9 +91,16 @@ For `nextjs-pnpm` enhanced profile, scaffold must also include:
   - `scripts/check_automerge_allowlist.py`
   - `scripts/check_taste_invariants.py`
 - Observability harness config at `.harness/observability/docker-compose.yml`
+- Tempo config at `.harness/observability/tempo.yaml`
 - Scenario fixtures under `ui_scenarios/`
 - Artifact roots for deterministic outputs:
   - `.worktrees/<task>/state.json`
   - `.codex/artifacts/ui/<task>/...`
   - `.codex/artifacts/obs/<task>/...`
+  - `.codex/state/obs/<task>.json`
   - `.codex/artifacts/evidence/<issue>/before_after.md`
+
+For `fastapi-uv` enhanced profile, scaffold must include:
+
+- Same embedded skill names as nextjs enhanced under `.agents/skills/*/SKILL.md`
+- Compatibility script entrypoints for harness tooling that return structured `status=not_implemented` responses when full implementations are not provided.

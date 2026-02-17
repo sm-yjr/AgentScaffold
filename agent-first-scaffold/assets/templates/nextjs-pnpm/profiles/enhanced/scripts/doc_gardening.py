@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -74,24 +75,28 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], int, int]:
     return metadata, 0, end_idx
 
 
-def upsert_frontmatter(text: str, owner: str, last_verified: str) -> str:
+def upsert_frontmatter(text: str, owner: str, last_verified: str, last_gardened: str) -> str:
     lines = text.splitlines()
     metadata, start, end = parse_frontmatter(text)
 
     if start == -1:
         body = text.strip("\n")
-        return "\n".join([
-            "---",
-            f"owner: {owner}",
-            f"last_verified: {last_verified}",
-            "---",
-            "",
-            body,
-            "",
-        ])
+        return "\n".join(
+            [
+                "---",
+                f"owner: {owner}",
+                f"last_verified: {last_verified}",
+                f"last_gardened: {last_gardened}",
+                "---",
+                "",
+                body,
+                "",
+            ]
+        )
 
     metadata["owner"] = owner
-    metadata["last_verified"] = last_verified
+    metadata["last_gardened"] = last_gardened
+    metadata.setdefault("last_verified", last_verified)
 
     rebuilt = ["---"]
     for key in sorted(metadata):
@@ -149,6 +154,46 @@ def crosslink_requirements(template: str | None) -> dict[str, list[str]]:
     return requirements
 
 
+def clean_link_target(raw_link: str) -> str:
+    return raw_link.split("#", 1)[0].split("?", 1)[0].strip()
+
+
+def normalize_relative(rel: str) -> str:
+    return posixpath.normpath(rel).replace("\\", "/").lstrip("./")
+
+
+def resolve_reference(source_rel: str, link: str) -> str:
+    source_parent = Path(source_rel).parent.as_posix()
+    if link.startswith("/"):
+        return normalize_relative(link.lstrip("/"))
+    return normalize_relative(posixpath.join(source_parent, link))
+
+
+def has_crosslink(source_rel: str, text: str, token: str) -> bool:
+    normalized_token = normalize_relative(token.rstrip("/"))
+    if normalized_token and normalized_token in text:
+        return True
+
+    for raw_link in LINK_PATTERN.findall(text):
+        link = clean_link_target(raw_link)
+        if not link or link.startswith(("http://", "https://", "mailto:")):
+            continue
+        resolved = resolve_reference(source_rel, link).rstrip("/")
+        if resolved == normalized_token:
+            return True
+    return False
+
+
+def render_relative_link(source_rel: str, target_token: str) -> str:
+    source_parent = Path(source_rel).parent.as_posix()
+    target = target_token.rstrip("/")
+    rel = posixpath.relpath(target, source_parent if source_parent else ".")
+    rel = normalize_relative(rel)
+    if target_token.endswith("/") and not rel.endswith("/"):
+        rel = f"{rel}/"
+    return rel
+
+
 def find_broken_links(root: Path, source: Path, text: str) -> list[str]:
     broken: list[str] = []
     for raw_link in LINK_PATTERN.findall(text):
@@ -158,7 +203,7 @@ def find_broken_links(root: Path, source: Path, text: str) -> list[str]:
         if link.startswith(("http://", "https://", "mailto:")):
             continue
 
-        link_path = link.split("#", 1)[0].split("?", 1)[0]
+        link_path = clean_link_target(link)
         if not link_path:
             continue
 
@@ -245,7 +290,7 @@ def collect_findings(root: Path, template: str | None, stale_days: int) -> list[
                                 "file": rel,
                                 "severity": "medium",
                                 "message": f"last_verified is older than {stale_days} days ({last_verified})",
-                                "remediation": "Re-verify doc and update last_verified",
+                                "remediation": "Re-verify doc and update last_verified intentionally.",
                             }
                         )
                 except ValueError:
@@ -276,21 +321,21 @@ def collect_findings(root: Path, template: str | None, stale_days: int) -> list[
 
         text = path.read_text(encoding="utf-8")
         for token in tokens:
-            if token not in text:
+            if not has_crosslink(rel, text, token):
                 findings.append(
                     {
                         "type": "missing_crosslink_token",
                         "file": rel,
                         "severity": "medium",
-                        "message": f"Missing cross-link token: {token}",
-                        "remediation": "Add the missing link/reference token",
+                        "message": f"Missing cross-link reference: {token}",
+                        "remediation": "Add a semantic markdown link to the referenced doc/path",
                     }
                 )
 
     return findings
 
 
-def apply_low_risk_repairs(root: Path, template: str | None, stale_days: int) -> list[dict[str, str]]:
+def apply_low_risk_repairs(root: Path, template: str | None) -> list[dict[str, str]]:
     repairs: list[dict[str, str]] = []
     today = date.today().isoformat()
 
@@ -302,28 +347,16 @@ def apply_low_risk_repairs(root: Path, template: str | None, stale_days: int) ->
         metadata, _, _ = parse_frontmatter(text)
 
         owner = metadata.get("owner", "").strip() or "docs-steward"
-        last_verified = metadata.get("last_verified", "").strip()
+        last_verified = metadata.get("last_verified", "").strip() or today
 
-        update_last_verified = False
-        if not last_verified:
-            update_last_verified = True
-        else:
-            try:
-                verified_date = datetime.strptime(last_verified, "%Y-%m-%d").date()
-                if verified_date < (date.today() - timedelta(days=stale_days)):
-                    update_last_verified = True
-            except ValueError:
-                update_last_verified = True
-
-        desired_last_verified = today if update_last_verified else last_verified
-        new_text = upsert_frontmatter(text, owner=owner, last_verified=desired_last_verified)
+        new_text = upsert_frontmatter(text, owner=owner, last_verified=last_verified, last_gardened=today)
         if new_text != text:
             path.write_text(new_text, encoding="utf-8")
             repairs.append(
                 {
                     "type": "metadata_repair",
                     "file": rel,
-                    "action": "updated owner/last_verified",
+                    "action": "updated owner/last_gardened and preserved last_verified",
                 }
             )
 
@@ -333,20 +366,21 @@ def apply_low_risk_repairs(root: Path, template: str | None, stale_days: int) ->
         if not path.exists():
             continue
         text = path.read_text(encoding="utf-8")
-        missing = [token for token in tokens if token not in text]
+        missing = [token for token in tokens if not has_crosslink(rel, text, token)]
         if not missing:
             continue
 
         lines = [text.rstrip(), "", "## Auto Repairs"]
         for token in missing:
-            lines.append(f"- Added cross-link token: `{token}`")
+            link = render_relative_link(rel, token)
+            lines.append(f"- Added reference: [{token}]({link})")
         lines.append("")
         path.write_text("\n".join(lines), encoding="utf-8")
         repairs.append(
             {
                 "type": "crosslink_repair",
                 "file": rel,
-                "action": "appended missing cross-link tokens",
+                "action": "appended semantic markdown cross-links",
             }
         )
 
@@ -379,7 +413,7 @@ def main() -> int:
     repairs: list[dict[str, str]] = []
 
     if args.write:
-        repairs = apply_low_risk_repairs(root, template, args.stale_days)
+        repairs = apply_low_risk_repairs(root, template)
 
     findings_after = collect_findings(root, template, args.stale_days)
 

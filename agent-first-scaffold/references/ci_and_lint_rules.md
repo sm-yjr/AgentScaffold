@@ -77,3 +77,4 @@ Enhanced closure requirements:
 - `doc-gardening` publishes JSON report artifacts and can open fix-up PRs.
 - Both jobs must install Python explicitly and emit machine-readable reports.
 - Low-risk automerge is allowed only when `scripts/check_automerge_allowlist.py` passes.
+- `doc-gardening` repairs must be semantic (real markdown links), not token-only text injection.

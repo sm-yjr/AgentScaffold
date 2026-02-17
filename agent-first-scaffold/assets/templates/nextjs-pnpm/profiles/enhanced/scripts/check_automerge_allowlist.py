@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 
-DEFAULT_ALLOWLIST = ["docs/**", ".codex/reports/**", "docs/*", ".codex/reports/*"]
+DEFAULT_ALLOWLIST = ["docs/**", "docs/*"]
 
 
 def git_changed_files(root: Path) -> list[str]:

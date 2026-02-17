@@ -13,7 +13,7 @@ Create or update docs artifacts that agents rely on for progressive disclosure.
 - Repo has `docs/` tree from scaffold
 
 ## Workflow
-1. Generate an execution plan with `python3 scripts/new_exec_plan.py`.
+1. Generate an execution plan with `python3 scripts/new_exec_plan.py --title <title> [--issue <url>] [--pr <url>]`.
 2. Update docs indexes using `python3 scripts/update_docs_index.py`.
 3. Close completed plans with `python3 scripts/close_exec_plan.py`.
 4. Validate with `python3 scripts/validate_knowledge_base.py`.

@@ -9,6 +9,31 @@ from datetime import date
 from pathlib import Path
 
 
+def has_non_pending_decision_log(text: str) -> bool:
+    lines = text.splitlines()
+    start = -1
+    for idx, line in enumerate(lines):
+        if line.strip().lower() == "## decision log":
+            start = idx + 1
+            break
+    if start == -1:
+        return False
+
+    section: list[str] = []
+    for line in lines[start:]:
+        if line.startswith("## "):
+            break
+        section.append(line.strip())
+
+    for line in section:
+        if not line.startswith("-"):
+            continue
+        if "pending" in line.lower():
+            continue
+        return True
+    return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Close an active execution plan")
     parser.add_argument("--slug", required=True)
@@ -24,6 +49,9 @@ def main() -> int:
     text = active_readme.read_text(encoding="utf-8")
     if "decision log" not in text.lower():
         print("[ERROR] active plan must contain a Decision Log section before closing")
+        return 1
+    if not has_non_pending_decision_log(text):
+        print("[ERROR] active plan Decision Log must include at least one non-pending bullet")
         return 1
 
     completed_dir = root / "docs" / "exec-plans" / "completed"

@@ -88,8 +88,8 @@ When `{{PROFILE}}` is `enhanced`, also use:
 - `scripts/update_docs_index.py`
 - `scripts/worktree_up.py` / `scripts/worktree_down.py`
 - `scripts/ui_run_playwright.mjs`
-- `scripts/obs_up.sh` / `scripts/obs_down.sh` / `scripts/obs_query.py`
-- `scripts/evidence_record.py`
+- `scripts/obs_up.sh --task <task>` / `scripts/obs_down.sh --task <task>` / `scripts/obs_query.py --task <task>`
+- `scripts/evidence_record.py --before-ref <ref> --after-ref <ref>`
 - `scripts/pr_create.py` / `scripts/pr_sync_followups.py`
 - `scripts/ci_triage.py`
 - `scripts/check_taste_invariants.py`

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Validate lightweight taste invariants for agent-generated code."""
+"""Validate taste invariants for agent-generated code."""
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
@@ -13,13 +12,83 @@ REQUIRED_TOKENS = [
     "shared utility",
     "typed sdk",
     "providers",
+    "structured logs",
 ]
+MAX_SOURCE_LINES = 350
+SCAN_SUFFIXES = {".ts", ".tsx", ".js", ".jsx"}
+SKIP_DIRS = {"node_modules", ".next", "dist", "coverage", "docs", "tests", ".git", ".codex"}
+NEXT_ROUTE_METHOD_TOKENS = [
+    "export async function GET",
+    "export async function POST",
+    "export async function PUT",
+    "export async function PATCH",
+    "export async function DELETE",
+]
+BOUNDARY_PARSE_TOKENS = ["safeParse(", ".parse(", "z.object(", "zod"]
 
 
 def emit(rule: str, violation: str, remediation: str) -> str:
-    return (
-        f"rule={rule} | violation={violation} | remediation={remediation} | doc_link={DOC_LINK}"
-    )
+    return f"rule={rule} | violation={violation} | remediation={remediation} | doc_link={DOC_LINK}"
+
+
+def should_scan(path: Path) -> bool:
+    if path.suffix not in SCAN_SUFFIXES:
+        return False
+    return not any(part in SKIP_DIRS for part in path.parts)
+
+
+def validate_source_file(path: Path, root: Path, errors: list[str]) -> None:
+    rel = path.relative_to(root).as_posix()
+    content = path.read_text(encoding="utf-8", errors="ignore")
+    lines = content.splitlines()
+
+    if len(lines) > MAX_SOURCE_LINES:
+        errors.append(
+            emit(
+                "taste.file_size",
+                f"{rel} has {len(lines)} lines (limit {MAX_SOURCE_LINES})",
+                "Split the file into smaller modules so change intent remains legible.",
+            )
+        )
+
+    if ": any" in content or "as any" in content:
+        errors.append(
+            emit(
+                "taste.no_any",
+                f"{rel} uses 'any'",
+                "Replace 'any' with concrete type or schema-validated boundary type.",
+            )
+        )
+
+    if "yolo" in content.lower():
+        errors.append(
+            emit(
+                "taste.no_yolo",
+                f"{rel} contains YOLO-style marker",
+                "Use typed SDKs and explicit boundary validation.",
+            )
+        )
+
+    if "console.log(" in content:
+        errors.append(
+            emit(
+                "taste.structured_logs",
+                f"{rel} uses console.log",
+                "Use a structured logger utility instead of ad-hoc console logging.",
+            )
+        )
+
+    if rel.startswith("app/") and rel.endswith("route.ts"):
+        has_handler = any(token in content for token in NEXT_ROUTE_METHOD_TOKENS)
+        has_parse = any(token in content for token in BOUNDARY_PARSE_TOKENS)
+        if has_handler and not has_parse:
+            errors.append(
+                emit(
+                    "taste.boundary_parse",
+                    f"{rel} handles request boundaries without explicit schema parse",
+                    "Parse boundary input with zod before using untrusted request payloads.",
+                )
+            )
 
 
 def main() -> int:
@@ -47,26 +116,10 @@ def main() -> int:
                     )
                 )
 
-    for path in root.rglob("*.ts"):
-        if any(part in {"node_modules", ".next", "dist", "coverage", "docs", "tests"} for part in path.parts):
+    for path in root.rglob("*"):
+        if not path.is_file() or not should_scan(path):
             continue
-        content = path.read_text(encoding="utf-8", errors="ignore")
-        if ": any" in content or "as any" in content:
-            errors.append(
-                emit(
-                    "taste.no_any",
-                    f"{path.relative_to(root)} uses 'any'",
-                    "Replace 'any' with concrete type or schema-validated boundary type.",
-                )
-            )
-        if "yolo" in content.lower():
-            errors.append(
-                emit(
-                    "taste.no_yolo",
-                    f"{path.relative_to(root)} contains YOLO-style marker",
-                    "Use typed SDKs and explicit boundary validation.",
-                )
-            )
+        validate_source_file(path, root, errors)
 
     if errors:
         for error in errors:

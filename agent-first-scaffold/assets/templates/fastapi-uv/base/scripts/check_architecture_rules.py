@@ -7,10 +7,60 @@ import json
 import sys
 from pathlib import Path
 
-EXPECTED_CHAIN = "Types -> Config -> Repo -> Service -> Runtime -> API"
-EXPECTED_LAYER_ORDER = ["types", "config", "repo", "service", "runtime", "api"]
-EXPECTED_PROVIDER_IMPORTERS = {"service", "runtime"}
-EXPECTED_PROVIDER_DEPENDENCIES = {"types", "config", "providers"}
+
+def display_layer(layer: str) -> str:
+    special = {"ui": "UI", "api": "API"}
+    return special.get(layer, layer.title())
+
+
+def load_layers_config(root: Path) -> tuple[dict[str, object] | None, list[str]]:
+    errors: list[str] = []
+    layers_path = root / "docs" / "architecture" / "layers.json"
+    if not layers_path.exists():
+        return None, [
+            "docs/architecture/layers.json is missing. Remediation: add executable layer mapping and Providers rules."
+        ]
+
+    try:
+        config = json.loads(layers_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return None, [f"docs/architecture/layers.json is invalid JSON. Remediation: fix syntax ({exc})."]
+
+    layer_order = config.get("layerOrder")
+    layer_paths = config.get("layerPaths")
+    providers = config.get("providers")
+    if not isinstance(layer_order, list) or not all(isinstance(item, str) for item in layer_order):
+        errors.append("layers.json: layerOrder must be a list of strings.")
+    if not isinstance(layer_paths, dict):
+        errors.append("layers.json: layerPaths must be an object.")
+    if not isinstance(providers, dict):
+        errors.append("layers.json: providers must be an object.")
+
+    if errors:
+        return None, errors
+
+    expected_keys = set(layer_order) | {"providers"}
+    missing_paths = [key for key in sorted(expected_keys) if key not in layer_paths]
+    if missing_paths:
+        errors.append(f"layers.json: layerPaths missing entries: {', '.join(missing_paths)}.")
+
+    allowed_importers = providers.get("allowedImporters")
+    allowed_dependencies = providers.get("allowedDependencies")
+    if not isinstance(allowed_importers, list) or not all(isinstance(item, str) for item in allowed_importers):
+        errors.append("layers.json: providers.allowedImporters must be a string list.")
+    if not isinstance(allowed_dependencies, list) or not all(isinstance(item, str) for item in allowed_dependencies):
+        errors.append("layers.json: providers.allowedDependencies must be a string list.")
+
+    if isinstance(allowed_importers, list):
+        unknown = [name for name in allowed_importers if name not in expected_keys]
+        if unknown:
+            errors.append(f"layers.json: providers.allowedImporters contains unknown layers: {', '.join(unknown)}.")
+    if isinstance(allowed_dependencies, list):
+        unknown = [name for name in allowed_dependencies if name not in expected_keys]
+        if unknown:
+            errors.append(f"layers.json: providers.allowedDependencies contains unknown layers: {', '.join(unknown)}.")
+
+    return (None, errors) if errors else (config, [])
 
 
 def main() -> int:
@@ -18,16 +68,21 @@ def main() -> int:
     arch_path = root / "ARCHITECTURE.md"
     errors: list[str] = []
 
+    config, config_errors = load_layers_config(root)
+    if config is None:
+        errors.extend(config_errors)
+        layer_chain = ""
+    else:
+        layer_order = config["layerOrder"]
+        layer_chain = " -> ".join(display_layer(layer) for layer in layer_order)
+
     if not arch_path.exists():
-        errors.append(
-            "ARCHITECTURE.md is missing. Remediation: add the architecture map with layer and boundary rules."
-        )
+        errors.append("ARCHITECTURE.md is missing. Remediation: add the architecture map with layer and boundary rules.")
     else:
         text = arch_path.read_text(encoding="utf-8")
-
-        if EXPECTED_CHAIN not in text:
+        if layer_chain and layer_chain not in text:
             errors.append(
-                "Layer chain missing or changed. Remediation: keep exact chain 'Types -> Config -> Repo -> Service -> Runtime -> API'."
+                f"Layer chain missing or changed. Remediation: keep exact chain '{layer_chain}' aligned with docs/architecture/layers.json."
             )
 
         if "Providers" not in text:
@@ -37,59 +92,13 @@ def main() -> int:
 
         if "docs/architecture/layers.json" not in text:
             errors.append(
-                "ARCHITECTURE.md must reference docs/architecture/layers.json. "
-                "Remediation: link to executable layer mapping config."
+                "ARCHITECTURE.md must reference docs/architecture/layers.json. Remediation: link to executable layer mapping config."
             )
-
-    layers_path = root / "docs" / "architecture" / "layers.json"
-    if not layers_path.exists():
-        errors.append(
-            "docs/architecture/layers.json is missing. Remediation: add executable layer mapping and Providers rules."
-        )
-    else:
-        try:
-            config = json.loads(layers_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            errors.append(
-                "docs/architecture/layers.json is invalid JSON. "
-                f"Remediation: fix syntax ({exc})."
-            )
-            config = None
-
-        if config is not None:
-            layer_order = config.get("layerOrder")
-            if layer_order != EXPECTED_LAYER_ORDER:
-                errors.append(
-                    "Layer order mismatch in docs/architecture/layers.json. "
-                    "Remediation: keep exact order ['types', 'config', 'repo', 'service', 'runtime', 'api']."
-                )
-
-            providers = config.get("providers", {})
-            raw_importers = providers.get("allowedImporters", [])
-            raw_dependencies = providers.get("allowedDependencies", [])
-
-            importers = set(raw_importers) if isinstance(raw_importers, list) else set()
-            dependencies = set(raw_dependencies) if isinstance(raw_dependencies, list) else set()
-
-            if importers != EXPECTED_PROVIDER_IMPORTERS:
-                errors.append(
-                    "Providers importers mismatch in docs/architecture/layers.json. "
-                    "Remediation: set providers.allowedImporters to ['service', 'runtime']."
-                )
-
-            if dependencies != EXPECTED_PROVIDER_DEPENDENCIES:
-                errors.append(
-                    "Providers dependency boundary mismatch in docs/architecture/layers.json. "
-                    "Remediation: set providers.allowedDependencies to ['types', 'config', 'providers']."
-                )
 
     active_readme = root / "docs" / "exec-plans" / "active" / "README.md"
     completed_readme = root / "docs" / "exec-plans" / "completed" / "README.md"
 
-    for readme, requirement in [
-        (active_readme, "progress log"),
-        (completed_readme, "decision log"),
-    ]:
+    for readme, requirement in [(active_readme, "progress log"), (completed_readme, "decision log")]:
         if not readme.exists():
             errors.append(
                 f"{readme.relative_to(root)} is missing. Remediation: create it and define {requirement} expectations."

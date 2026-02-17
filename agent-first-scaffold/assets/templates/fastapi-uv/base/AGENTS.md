@@ -81,7 +81,19 @@ Build and maintain `{{PROJECT_NAME}}` with an agent-first workflow.
 
 When `{{PROFILE}}` is `enhanced`, also use:
 
+- `.agents/skills/` for repo-embedded compatibility skills
 - `scripts/create_worktree.sh`
+- `scripts/new_exec_plan.py`
+- `scripts/close_exec_plan.py`
+- `scripts/update_docs_index.py`
+- `scripts/worktree_up.py` / `scripts/worktree_down.py`
+- `scripts/ui_run_playwright.mjs`
+- `scripts/obs_up.sh` / `scripts/obs_down.sh` / `scripts/obs_query.py`
+- `scripts/evidence_record.py`
+- `scripts/pr_create.py` / `scripts/pr_sync_followups.py`
+- `scripts/ci_triage.py`
+- `scripts/check_taste_invariants.py`
+- `scripts/check_automerge_allowlist.py`
 - `scripts/doc_gardening.py`
 - `scripts/quality_grade_refresh.py`
 - `.github/workflows/doc-gardening.yml`

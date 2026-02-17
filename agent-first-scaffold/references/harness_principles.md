@@ -13,6 +13,7 @@ Principle:
 Enforcement:
 
 - `init_scaffold.py` rejects non-empty targets except git-only workspaces (exit code `2`)
+- `init_scaffold.py` creates an initial commit (`chore: initial scaffold`) when repository has no `HEAD`
 
 ## 2) Keep AGENTS.md short and map-like
 
@@ -94,5 +95,5 @@ Enforcement:
 
 - Enhanced nextjs profile ships worktree/runtime harness scripts
 - UI evidence generation (`scripts/ui_run_playwright.mjs`)
-- Observability helpers (`scripts/obs_up.sh`, `scripts/obs_query.py`)
+- Task-scoped observability helpers (`scripts/obs_up.sh --task`, `scripts/obs_query.py --task`)
 - Evidence packaging (`scripts/evidence_record.py`)

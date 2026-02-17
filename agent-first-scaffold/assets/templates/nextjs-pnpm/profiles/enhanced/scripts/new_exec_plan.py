@@ -19,6 +19,9 @@ def main() -> int:
     parser.add_argument("--title", required=True)
     parser.add_argument("--slug", default="")
     parser.add_argument("--owner", default="engineering")
+    parser.add_argument("--issue", default="")
+    parser.add_argument("--pr", default="")
+    parser.add_argument("--tracker", default="docs/exec-plans/tech-debt-tracker.md")
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parents[1]
@@ -31,6 +34,14 @@ def main() -> int:
 
     plan_dir.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat()
+    links: list[str] = []
+    if args.issue:
+        links.append(f"- Issue: {args.issue}")
+    if args.pr:
+        links.append(f"- PR: {args.pr}")
+    if not links:
+        links.append("- Pending")
+
     readme.write_text(
         "\n".join(
             [
@@ -42,6 +53,9 @@ def main() -> int:
                 f"# {args.title}",
                 "",
                 "## Scope",
+                "",
+                "## Links",
+                *links,
                 "",
                 "## Progress Log",
                 f"- {today}: plan created",
@@ -56,6 +70,15 @@ def main() -> int:
         ),
         encoding="utf-8",
     )
+
+    tracker_path = root / args.tracker
+    if tracker_path.exists():
+        tracker_text = tracker_path.read_text(encoding="utf-8")
+        if f"| {args.title} |" not in tracker_text:
+            row = f"| {args.title} | exec-plan | medium | {args.owner} | open |"
+            with tracker_path.open("a", encoding="utf-8") as handle:
+                handle.write(f"{row}\n")
+
     print(f"[OK] created {readme.relative_to(root)}")
     return 0
 

@@ -15,7 +15,7 @@ Keep code quality enforceable with mechanical guardrails.
 1. Run `python3 scripts/check_architecture_rules.py`.
 2. Run `python3 scripts/check_layer_dependencies.py`.
 3. Run `python3 scripts/check_taste_invariants.py`.
-4. Apply remediation from lint output.
+4. Apply remediation from lint output, with `layers.json` as the single architecture source of truth.
 
 ## Output Contract
 - Deterministic lint output with `rule`, `violation`, `remediation`, `doc_link`

@@ -1,0 +1,31 @@
+---
+owner: developer-experience
+last_verified: {{GENERATED_DATE}}
+---
+
+# Tooling Reference
+
+Related docs: ARCHITECTURE.md, docs/references/ci-and-lint.md, docs/references/harness-skills.md
+
+Core tools:
+
+- FastAPI
+- uv
+- Ruff
+- pytest
+
+Enhanced profile compatibility entrypoints:
+
+- scripts/new_exec_plan.py
+- scripts/close_exec_plan.py
+- scripts/update_docs_index.py
+- scripts/worktree_up.py / scripts/worktree_down.py
+- scripts/ui_run_playwright.mjs
+- scripts/obs_up.sh / scripts/obs_down.sh / scripts/obs_query.py
+- scripts/evidence_record.py
+- scripts/pr_create.py / scripts/pr_sync_followups.py
+- scripts/ci_triage.py
+- scripts/check_taste_invariants.py
+- scripts/check_automerge_allowlist.py
+
+Some entrypoints are compatibility stubs in this template and emit status=not_implemented with remediation guidance.

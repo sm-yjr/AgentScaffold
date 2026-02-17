@@ -13,3 +13,6 @@ Core tools:
 - uv
 - Ruff
 - pytest
+
+Enhanced profile adds compatibility harness entrypoints and repo-embedded skills.
+See `docs/references/harness-skills.md` when profile is `enhanced`.
