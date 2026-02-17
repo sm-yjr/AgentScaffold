@@ -1,0 +1,20 @@
+{
+  "layerOrder": ["types", "config", "repo", "service", "runtime", "api"],
+  "layerPaths": {
+    "types": ["src/types", "types", "app/types"],
+    "config": ["src/config", "config", "app/config"],
+    "repo": ["src/repo", "repo", "app/repo"],
+    "service": ["src/service", "service", "app/service"],
+    "runtime": ["src/runtime", "runtime", "app/runtime"],
+    "api": ["app", "src/api", "api"],
+    "providers": ["src/providers", "providers", "app/providers"]
+  },
+  "providers": {
+    "allowedImporters": ["service", "runtime"],
+    "allowedDependencies": ["types", "config", "providers"]
+  },
+  "scan": {
+    "fileSuffixes": [".py"],
+    "skipDirs": [".venv", "__pycache__", "docs", ".git", ".codex", "tests"]
+  }
+}

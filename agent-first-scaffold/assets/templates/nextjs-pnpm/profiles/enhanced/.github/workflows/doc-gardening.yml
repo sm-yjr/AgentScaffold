@@ -1,0 +1,114 @@
+name: Doc Gardening
+
+on:
+  schedule:
+    - cron: "0 3 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  doc-gardening:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run doc gardening check
+        run: |
+          set +e
+          python3 scripts/doc_gardening.py --check --report .codex/reports/doc-gardening.json
+          rc=$?
+          echo "DOC_GARDENING_EXIT_CODE=$rc" >> "$GITHUB_ENV"
+          exit 0
+
+      - name: Append doc gardening summary
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report_path = Path('.codex/reports/doc-gardening.json')
+          if not report_path.exists():
+              summary = "Doc gardening report missing."
+          else:
+              data = json.loads(report_path.read_text(encoding='utf-8'))
+              total = data.get('summary', {}).get('total_findings', 0)
+              high = data.get('summary', {}).get('high', 0)
+              medium = data.get('summary', {}).get('medium', 0)
+              summary = (
+                  f"Doc gardening findings: total={total}, high={high}, medium={medium}. "
+                  f"Script exit code={os.environ.get('DOC_GARDENING_EXIT_CODE', 'unknown')}."
+              )
+
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as handle:
+              handle.write(summary + "\n")
+          PY
+
+      - name: Upload doc gardening report
+        uses: actions/upload-artifact@v4
+        with:
+          name: doc-gardening-report
+          path: .codex/reports/doc-gardening.json
+          if-no-files-found: error
+
+      - name: Upsert doc gardening issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = '.codex/reports/doc-gardening.json';
+            if (!fs.existsSync(path)) {
+              core.info('No report found; skip issue upsert.');
+              return;
+            }
+
+            const report = JSON.parse(fs.readFileSync(path, 'utf8'));
+            const total = report?.summary?.total_findings ?? 0;
+            if (total === 0) {
+              core.info('No findings; skip issue upsert.');
+              return;
+            }
+
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const title = 'Doc gardening findings';
+            const label = 'doc-gardening';
+            const body = [
+              'Automated doc gardening detected findings.',
+              '',
+              `Total findings: ${total}`,
+              `High: ${report?.summary?.high ?? 0}`,
+              `Medium: ${report?.summary?.medium ?? 0}`,
+              '',
+              'See workflow artifact: `doc-gardening-report`.'
+            ].join('\n');
+
+            const existing = await github.paginate(github.rest.issues.listForRepo, {
+              owner,
+              repo,
+              state: 'open',
+              labels: label,
+              per_page: 100,
+            });
+            const match = existing.find((issue) => issue.title === title);
+
+            if (match) {
+              await github.rest.issues.update({ owner, repo, issue_number: match.number, body });
+              core.info(`Updated existing issue #${match.number}`);
+              return;
+            }
+
+            await github.rest.issues.create({
+              owner,
+              repo,
+              title,
+              body,
+              labels: [label],
+            });

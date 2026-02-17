@@ -1,0 +1,20 @@
+{
+  "layerOrder": ["types", "config", "repo", "service", "runtime", "ui"],
+  "layerPaths": {
+    "types": ["src/types", "types", "lib/types"],
+    "config": ["src/config", "config", "lib/config"],
+    "repo": ["src/repo", "repo", "lib/repo"],
+    "service": ["src/service", "service", "lib/service"],
+    "runtime": ["src/runtime", "runtime", "lib/runtime"],
+    "ui": ["app", "src/ui", "ui", "components"],
+    "providers": ["src/providers", "providers", "lib/providers"]
+  },
+  "providers": {
+    "allowedImporters": ["service", "runtime"],
+    "allowedDependencies": ["types", "config", "providers"]
+  },
+  "scan": {
+    "fileSuffixes": [".ts", ".tsx", ".js", ".jsx"],
+    "skipDirs": ["node_modules", ".next", "dist", "docs", "coverage", ".git", ".codex", "tests"]
+  }
+}

@@ -1,0 +1,44 @@
+name: Quality Grade Refresh
+
+on:
+  schedule:
+    - cron: "30 3 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  quality-refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Refresh grade metadata
+        run: python3 scripts/quality_grade_refresh.py --write --report .codex/reports/quality-grade-refresh.json
+
+      - name: Upload quality report
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-grade-refresh-report
+          path: .codex/reports/quality-grade-refresh.json
+          if-no-files-found: error
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore(docs): refresh quality grade metadata"
+          branch: codex/quality-grade-refresh
+          title: "chore(docs): refresh quality grade metadata"
+          body: |
+            Automated quality grade refresh.
+
+            - Updated `docs/quality/gradecard.md` timestamps via `scripts/quality_grade_refresh.py --write`.
+            - Uploaded machine report artifact `quality-grade-refresh-report`.
+          labels: maintenance, automated

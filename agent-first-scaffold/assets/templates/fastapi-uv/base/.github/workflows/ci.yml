@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: uv sync --frozen --dev
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        run: uv run ruff format --check .
+
+      - name: Tests
+        run: uv run pytest
+
+      - name: Validate docs map
+        run: python3 scripts/validate_knowledge_base.py
+
+      - name: Validate architecture boundaries
+        run: python3 scripts/check_architecture_rules.py
+
+      - name: Validate layer dependencies
+        run: python3 scripts/check_layer_dependencies.py
+
+      - name: Validate CI/docs sync
+        run: python3 scripts/check_ci_docs_sync.py
+
+      - name: Run non-critical checks (merge-mode aware)
+        run: python3 scripts/run_non_critical_checks.py --report .codex/reports/noncritical-checks.json
+
+      - name: Append non-critical follow-ups
+        if: always()
+        run: |
+          if [ -f .codex/followups/noncritical-checks.md ]; then
+            cat .codex/followups/noncritical-checks.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No non-critical follow-up artifact generated." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload non-critical follow-ups
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: noncritical-followups
+          path: |
+            .codex/followups/
+            .codex/reports/noncritical-checks.json
+          if-no-files-found: ignore

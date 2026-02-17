@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent-First Scaffold"
+  short_description: "Bootstrap agent-first project scaffolds safely"
+  default_prompt: "Create an agent-first scaffold in an empty repository using either nextjs-pnpm or fastapi-uv, then run validation and report results."
