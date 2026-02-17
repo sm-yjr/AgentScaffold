@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -122,6 +123,16 @@ FASTAPI_ENHANCED_HARNESS_FILES = [
     "scripts/check_automerge_allowlist.py",
     "scripts/check_taste_invariants.py",
 ]
+
+FASTAPI_STUB_REQUIRED_FIELDS = {
+    "tool",
+    "status",
+    "message",
+    "remediation",
+    "capability_level",
+    "profile",
+    "next_steps",
+}
 
 
 def parse_args() -> argparse.Namespace:
@@ -383,6 +394,7 @@ def validate_ci_mechanical_rules(report: dict, root: Path, template: str | None)
         # Next.js template uses an aggregated check command that includes format/lint/typecheck/test.
         has_aggregate = "pnpm check" in text
         has_frozen_install = "pnpm install --frozen-lockfile" in text
+        hard_taste_rule = "check_taste_invariants.py --severity hard" in text
         add_check(
             report,
             "ci-nextjs-frozen-install",
@@ -406,6 +418,12 @@ def validate_ci_mechanical_rules(report: dict, root: Path, template: str | None)
             "ci-test-check",
             has_aggregate,
             "CI includes tests via pnpm check",
+        )
+        add_check(
+            report,
+            "ci-nextjs-hard-taste-check",
+            hard_taste_rule,
+            "CI runs hard taste invariants when the taste checker is available",
         )
     elif template == "fastapi-uv":
         format_rule = "uv run ruff format --check ." in text
@@ -464,6 +482,24 @@ def run_repo_lints(report: dict, root: Path) -> None:
             output = (result.stdout + "\n" + result.stderr).strip()
             details = output if output else f"{name} failed without output"
         add_check(report, name, passed, details)
+
+
+def parse_json_from_output(raw: str) -> dict | None:
+    text = raw.strip()
+    if not text:
+        return None
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+
+    match = re.search(r"(\{.*\})\s*$", text, flags=re.DOTALL)
+    if not match:
+        return None
+    try:
+        return json.loads(match.group(1))
+    except json.JSONDecodeError:
+        return None
 
 
 def validate_template_specific(report: dict, root: Path, template: str | None) -> None:
@@ -711,10 +747,12 @@ def validate_enhanced_profile(report: dict, root: Path, template: str | None, pr
                 "actions/upload-artifact@v4" in doc_text
                 and "peter-evans/create-pull-request@v7" in doc_text
                 and "scripts/check_automerge_allowlist.py" in doc_text
+                and "doc-gardening-scan.json" in doc_text
+                and "NEED_REPAIR" in doc_text
                 and "contents: write" in doc_text
                 and "pull-requests: write" in doc_text
             ),
-            "doc-gardening workflow uploads report artifacts and can create PR with allowlist gating",
+            "doc-gardening workflow scans first, repairs conditionally, and gates PR/automerge by allowlist",
         )
         add_check(
             report,
@@ -728,6 +766,14 @@ def validate_enhanced_profile(report: dict, root: Path, template: str | None, pr
                 and "pull-requests: write" in quality_text
             ),
             "quality refresh workflow uploads report artifacts and can create PR with allowlist gating",
+        )
+        lock_path = root / "pnpm-lock.yaml"
+        has_playwright_pin = lock_path.exists() and "playwright@1.52.0" in lock_path.read_text(encoding="utf-8")
+        add_check(
+            report,
+            "enhanced-nextjs-lockfile-playwright",
+            has_playwright_pin,
+            "enhanced lockfile includes playwright@1.52.0 for frozen installs",
         )
 
         help_checks = [
@@ -768,6 +814,7 @@ def validate_enhanced_profile(report: dict, root: Path, template: str | None, pr
                 result.returncode == 0,
                 "help command executed" if result.returncode == 0 else (result.stderr.strip() or result.stdout.strip()),
             )
+
     elif template == "fastapi-uv":
         skill_missing = [path for path in FASTAPI_ENHANCED_SKILL_FILES if not (root / path).exists()]
         harness_missing = [path for path in FASTAPI_ENHANCED_HARNESS_FILES if not (root / path).exists()]
@@ -845,6 +892,41 @@ def validate_enhanced_profile(report: dict, root: Path, template: str | None, pr
                 name,
                 result.returncode == 0,
                 "help command executed" if result.returncode == 0 else (result.stderr.strip() or result.stdout.strip()),
+            )
+
+        stub_contract_checks = [
+            ("enhanced-fastapi-stub-worktree-up", [sys.executable, "scripts/worktree_up.py"]),
+            ("enhanced-fastapi-stub-obs-query", [sys.executable, "scripts/obs_query.py"]),
+            ("enhanced-fastapi-stub-evidence-record", [sys.executable, "scripts/evidence_record.py"]),
+            ("enhanced-fastapi-stub-pr-create", [sys.executable, "scripts/pr_create.py"]),
+            ("enhanced-fastapi-stub-ci-triage", [sys.executable, "scripts/ci_triage.py"]),
+        ]
+        for name, command in stub_contract_checks:
+            result = subprocess.run(
+                command,
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if result.returncode != 0:
+                add_check(report, name, False, result.stderr.strip() or result.stdout.strip() or "stub command failed")
+                continue
+
+            payload = parse_json_from_output(result.stdout or result.stderr)
+            if payload is None:
+                add_check(report, name, False, "stub command did not emit parseable JSON")
+                continue
+
+            missing_fields = sorted(FASTAPI_STUB_REQUIRED_FIELDS - set(payload.keys()))
+            status_ok = payload.get("status") == "not_implemented"
+            add_check(
+                report,
+                name,
+                not missing_fields and status_ok,
+                "stub contract valid"
+                if (not missing_fields and status_ok)
+                else f"missing fields: {', '.join(missing_fields) or 'none'}; status={payload.get('status')}",
             )
     else:
         add_check(

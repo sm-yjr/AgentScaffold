@@ -18,3 +18,11 @@ When profile is enhanced, this template ships repo-embedded compatibility skills
 9. entropy-gc-bot
 
 These expose the same skill names as the Next.js enhanced profile so agents can discover a consistent interface. Some scripts are compatibility stubs and emit status=not_implemented with remediation guidance.
+
+Capability boundary for this profile:
+
+- Goal: interface parity and discoverability, not feature parity.
+- Python harness entrypoints return a structured compatibility payload with:
+  - `tool`, `status`, `message`, `capability_level`, `profile`, `remediation`, `next_steps`
+- Bash/Node stubs keep the same `status=not_implemented` contract and remediation path.
+- When a task requires full worktree/UI/observability automation, switch to `nextjs-pnpm` enhanced or implement project-specific adapters behind the same CLI entrypoints.

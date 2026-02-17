@@ -8,18 +8,28 @@ import json
 from pathlib import Path
 
 
-def main() -> int:
+def build_payload(tool: str) -> dict[str, object]:
+    return {
+        "tool": tool,
+        "status": "not_implemented",
+        "message": f"{tool} is a compatibility stub in fastapi enhanced.",
+        "capability_level": "compatibility_stub",
+        "profile": "fastapi-uv/enhanced",
+        "remediation": "Use the Next.js enhanced profile for full harness automation, or implement project-specific adapters here.",
+        "next_steps": [
+            "Read docs/references/harness-skills.md for capability boundaries.",
+            "Implement a project-specific adapter behind the same CLI entrypoint.",
+        ],
+    }
+
+
+def main(tool_name: str | None = None) -> int:
     parser = argparse.ArgumentParser(description="FastAPI enhanced compatibility stub")
     parser.add_argument("--report", default="stdout")
     args, _ = parser.parse_known_args()
 
-    tool = Path(__file__).stem
-    payload = {
-        "tool": tool,
-        "status": "not_implemented",
-        "message": f"{tool} is a compatibility stub in fastapi enhanced.",
-        "remediation": "Use the Next.js enhanced profile for full harness automation, or implement project-specific adapters here.",
-    }
+    tool = tool_name or Path(__file__).stem
+    payload = build_payload(tool)
 
     if args.report == "stdout":
         print(json.dumps(payload, indent=2))

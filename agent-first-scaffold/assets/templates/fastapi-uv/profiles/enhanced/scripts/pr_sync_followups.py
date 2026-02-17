@@ -3,34 +3,10 @@
 
 from __future__ import annotations
 
-import argparse
-import json
 from pathlib import Path
 
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description="FastAPI enhanced compatibility stub")
-    parser.add_argument("--report", default="stdout")
-    args, _ = parser.parse_known_args()
-
-    tool = Path(__file__).stem
-    payload = {
-        "tool": tool,
-        "status": "not_implemented",
-        "message": f"{tool} is a compatibility stub in fastapi enhanced.",
-        "remediation": "Use the Next.js enhanced profile for full harness automation, or implement project-specific adapters here.",
-    }
-
-    if args.report == "stdout":
-        print(json.dumps(payload, indent=2))
-        return 0
-
-    out = Path(args.report).expanduser().resolve()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    print(f"[OK] wrote {out}")
-    return 0
+from _compat_stub import main as compat_main
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(compat_main(Path(__file__).stem))

@@ -57,6 +57,7 @@ Every scaffold must include the following paths:
 
 - `package.json` with `packageManager` set to pnpm
 - `pnpm-lock.yaml` is committed and used with frozen installs
+- Enhanced profile lockfile must include the profile-specific dependency delta (for example `playwright@1.52.0`)
 - TypeScript + Next.js app baseline files
 - Formatting and linting configuration
 - `docs/references/harness-skills.md` exists as map entry for embedded harness modules
@@ -96,7 +97,7 @@ For `nextjs-pnpm` enhanced profile, scaffold must also include:
 - Artifact roots for deterministic outputs:
   - `.worktrees/<task>/state.json`
   - `.codex/artifacts/ui/<task>/...`
-  - `.codex/artifacts/obs/<task>/...`
+  - `.codex/artifacts/obs/<task-or-global>/<kind>-latest.json`
   - `.codex/state/obs/<task>.json`
   - `.codex/artifacts/evidence/<issue>/before_after.md`
 

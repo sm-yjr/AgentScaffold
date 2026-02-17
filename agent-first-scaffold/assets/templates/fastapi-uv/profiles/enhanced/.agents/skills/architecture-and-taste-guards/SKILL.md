@@ -11,4 +11,4 @@ description: FastAPI enhanced compatibility skill. This profile exposes the same
 3. If status is not_implemented, follow the remediation guidance and continue with manual or next-best automation.
 
 ## Output Contract
-- JSON payload with: tool, status, message, remediation.
+- JSON payload with: tool, status, message, remediation, capability_level, profile, next_steps.

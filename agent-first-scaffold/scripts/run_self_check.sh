@@ -218,6 +218,7 @@ expect_success python3 "$THROUGHPUT_NONCRIT/scripts/run_non_critical_checks.py" 
 echo "[12/22] Ensure lockfiles are generated and kept in scaffold"
 [[ -f "$NEXT_BASE/pnpm-lock.yaml" ]]
 [[ -f "$FASTAPI_BASE/uv.lock" ]]
+grep -q "playwright@1.52.0" "$NEXT_ENHANCED/pnpm-lock.yaml"
 
 echo "[13/22] Ensure generated scaffolds do not contain bytecode artifacts"
 if find "$NEXT_BASE" "$FASTAPI_BASE" -type f \( -name "*.pyc" -o -name "*.pyo" -o -name "*.pyd" \) | grep -q .; then
@@ -321,20 +322,21 @@ text = re.sub(r"last_verified:\s*\d{4}-\d{2}-\d{2}", "last_verified: 2025-01-01"
 tooling.write_text(text, encoding="utf-8")
 
 index_text = index.read_text(encoding="utf-8")
-index_text = index_text.replace("[CI and Lint](../references/ci-and-lint.md)", "CI and Lint")
+index_text = index_text.replace("[CI and Lint](../references/ci-and-lint.md)", "Token docs/references/ci-and-lint.md without markdown link")
 index.write_text(index_text, encoding="utf-8")
 PY
+expect_exit_code 1 python3 "$DOC_WRITE/scripts/validate_knowledge_base.py" >/dev/null
 expect_success python3 "$DOC_WRITE/scripts/doc_gardening.py" --write --report "$DOC_WRITE/.codex/reports/doc-gardening-write.json"
 grep -q "last_verified: 2025-01-01" "$DOC_WRITE/docs/references/tooling.md"
-grep -q "last_gardened:" "$DOC_WRITE/docs/references/tooling.md"
-grep -q "docs/references/ci-and-lint.md" "$DOC_WRITE/docs/design-docs/index.md"
+! grep -q "last_gardened:" "$DOC_WRITE/docs/references/tooling.md"
+grep -q "]([^)]*ci-and-lint.md)" "$DOC_WRITE/docs/design-docs/index.md"
 
 echo "[19/22] Ensure automerge allowlist guards non-doc changes"
 expect_success python3 "$NEXT_ENHANCED/scripts/check_automerge_allowlist.py" --paths "docs/quality/gradecard.md" --report stdout >/dev/null
 expect_exit_code 1 python3 "$NEXT_ENHANCED/scripts/check_automerge_allowlist.py" --paths ".codex/reports/x.json" --report stdout >/dev/null
 expect_exit_code 1 python3 "$NEXT_ENHANCED/scripts/check_automerge_allowlist.py" --paths "scripts/hack.py" --report stdout >/dev/null
 
-echo "[20/22] Ensure UI and observability query commands produce artifacts"
+echo "[20/22] Ensure UI and observability query commands produce artifacts (explicit + default paths)"
 cat >"$NEXT_ENHANCED/ui_scenarios/self-check.json" <<'JSON'
 {
   "url": "data:text/html,<html><body><h1>Smoke</h1></body></html>",
@@ -360,7 +362,8 @@ cat >"$NEXT_ENHANCED/.codex/state/obs/selfcheck.json" <<'JSON'
 }
 JSON
 expect_success python3 "$NEXT_ENHANCED/scripts/obs_query.py" --task selfcheck --kind promql --query up --mock --report "$NEXT_ENHANCED/.codex/artifacts/obs/selfcheck-query.json" >/dev/null
-[[ -f "$NEXT_ENHANCED/.codex/artifacts/obs/selfcheck-query.json" ]]
+expect_success python3 "$NEXT_ENHANCED/scripts/obs_query.py" --task selfcheck --kind promql --query up --mock >/dev/null
+[[ -f "$NEXT_ENHANCED/.codex/artifacts/obs/selfcheck/promql-latest.json" ]]
 
 echo "[21/22] Ensure evidence recorder and CI triage produce reports"
 expect_success python3 "$NEXT_ENHANCED/scripts/evidence_record.py" --issue selfcheck-issue --dry-run >/dev/null
@@ -373,10 +376,15 @@ LOG
 expect_success python3 "$NEXT_ENHANCED/scripts/ci_triage.py" --log-file "$NEXT_ENHANCED/.codex/reports/ci-failure.log" --report "$NEXT_ENHANCED/.codex/reports/ci-triage.json" --followup "$NEXT_ENHANCED/.codex/followups/ci.md" >/dev/null
 grep -q "\"category\": \"lint\"" "$NEXT_ENHANCED/.codex/reports/ci-triage.json"
 [[ -f "$NEXT_ENHANCED/.codex/followups/ci.md" ]]
+expect_success python3 "$NEXT_ENHANCED/scripts/pr_sync_followups.py" --review-actions-output "$NEXT_ENHANCED/.codex/followups/review_actions.json" --output "$NEXT_ENHANCED/.codex/reports/pr-followups.md" >/dev/null
+[[ -f "$NEXT_ENHANCED/.codex/followups/review_actions.json" ]]
+grep -q "\"action_items\"" "$NEXT_ENHANCED/.codex/followups/review_actions.json"
 
 echo "[22/22] Ensure fastapi enhanced stubs return not_implemented payloads"
 expect_success python3 "$FASTAPI_ENHANCED/scripts/worktree_up.py" --report "$FASTAPI_ENHANCED/.codex/reports/worktree-up-stub.json" >/dev/null
 grep -q "\"status\": \"not_implemented\"" "$FASTAPI_ENHANCED/.codex/reports/worktree-up-stub.json"
+grep -q "\"remediation\":" "$FASTAPI_ENHANCED/.codex/reports/worktree-up-stub.json"
+grep -q "\"capability_level\": \"compatibility_stub\"" "$FASTAPI_ENHANCED/.codex/reports/worktree-up-stub.json"
 expect_success node "$FASTAPI_ENHANCED/scripts/ui_run_playwright.mjs" --task stub >/dev/null
 grep -q "\"status\": \"not_implemented\"" "$FASTAPI_ENHANCED/.codex/artifacts/ui/stub/report.json"
 
