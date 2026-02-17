@@ -87,6 +87,7 @@ Each scaffold must include:
 - Architecture boundary checks with remediation-first error messages
 - Configurable merge strategy: `strict` or `throughput`
 - Default merge strategy favors throughput (`throughput`) unless strict blocking is explicitly requested
+- For `nextjs-pnpm` + `enhanced`, repo-embedded harness skills and execution scripts for worktrees, UI evidence, observability, PR ops, CI triage, and entropy GC loops
 
 Detailed contract: `references/template_contract.md`
 

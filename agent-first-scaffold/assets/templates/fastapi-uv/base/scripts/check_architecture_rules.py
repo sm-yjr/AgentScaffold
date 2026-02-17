@@ -104,7 +104,12 @@ def main() -> int:
 
     if errors:
         for error in errors:
-            print(f"[ARCH-LINT] {error}")
+            print(
+                "[ARCH-LINT] "
+                f"rule=architecture.validation | violation={error} | "
+                "remediation=Follow ARCHITECTURE.md and docs/architecture/layers.json contracts. | "
+                "doc_link=docs/architecture/layers.json"
+            )
         return 1
 
     print("[OK] architecture rules validated")

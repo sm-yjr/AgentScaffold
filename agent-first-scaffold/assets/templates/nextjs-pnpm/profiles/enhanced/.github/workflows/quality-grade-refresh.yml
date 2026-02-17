@@ -21,7 +21,7 @@ jobs:
           python-version: "3.12"
 
       - name: Refresh grade metadata
-        run: python3 scripts/quality_grade_refresh.py --write --report .codex/reports/quality-grade-refresh.json
+        run: python3 scripts/quality_grade_refresh.py --write --max-age-days 7 --report .codex/reports/quality-grade-refresh.json
 
       - name: Upload quality report
         uses: actions/upload-artifact@v4
@@ -30,7 +30,20 @@ jobs:
           path: .codex/reports/quality-grade-refresh.json
           if-no-files-found: error
 
+      - name: Evaluate automerge allowlist
+        run: |
+          set +e
+          python3 scripts/check_automerge_allowlist.py --report .codex/reports/quality-grade-refresh-automerge.json
+          rc=$?
+          if [ "$rc" -eq 0 ]; then
+            echo "ALLOW_AUTOMERGE=1" >> "$GITHUB_ENV"
+          else
+            echo "ALLOW_AUTOMERGE=0" >> "$GITHUB_ENV"
+          fi
+          exit 0
+
       - name: Create Pull Request
+        id: cpr
         uses: peter-evans/create-pull-request@v7
         with:
           commit-message: "chore(docs): refresh quality grade metadata"
@@ -39,6 +52,14 @@ jobs:
           body: |
             Automated quality grade refresh.
 
-            - Updated `docs/quality/gradecard.md` timestamps via `scripts/quality_grade_refresh.py --write`.
+            - Updated `docs/quality/gradecard.md` via `scripts/quality_grade_refresh.py --write --max-age-days 7`.
             - Uploaded machine report artifact `quality-grade-refresh-report`.
+            - Auto-merge is gated by `scripts/check_automerge_allowlist.py`.
           labels: maintenance, automated
+
+      - name: Enable automerge
+        if: env.ALLOW_AUTOMERGE == '1' && steps.cpr.outputs.pull-request-number != ''
+        uses: peter-evans/enable-pull-request-automerge@v3
+        with:
+          pull-request-number: ${{ steps.cpr.outputs.pull-request-number }}
+          merge-method: squash

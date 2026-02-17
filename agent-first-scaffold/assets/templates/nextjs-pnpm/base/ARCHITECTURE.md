@@ -42,7 +42,8 @@ Executable layer config: `docs/architecture/layers.json`.
 - `scripts/check_architecture_rules.py` checks layer chain, Providers rules, and `layers.json` integrity.
 - `scripts/check_layer_dependencies.py` validates code import direction using `docs/architecture/layers.json`.
 - `scripts/check_ci_docs_sync.py` keeps workflow steps and docs references aligned.
-- Enhanced profile adds recurring cleanup workflows.
+- Enhanced profile adds `docs/architecture/golden-principles.md` and `scripts/check_taste_invariants.py`.
+- Enhanced profile includes recurring cleanup workflows with automerge allowlist gates.
 
 ## Navigation
 

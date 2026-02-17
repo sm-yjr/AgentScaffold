@@ -26,3 +26,9 @@ Throughput mode follow-up visibility:
 
 - Follow-up markdown is appended to `$GITHUB_STEP_SUMMARY` when present.
 - `.codex/followups/` is uploaded as CI artifact (`noncritical-followups`).
+
+Enhanced maintenance jobs:
+
+- `.github/workflows/doc-gardening.yml` runs `scripts/doc_gardening.py --write` and creates a PR.
+- `.github/workflows/quality-grade-refresh.yml` runs `scripts/quality_grade_refresh.py --write --max-age-days 7` and creates a PR.
+- Both jobs gate automerge with `scripts/check_automerge_allowlist.py`.

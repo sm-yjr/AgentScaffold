@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Detect documentation drift and produce structured findings."""
+"""Detect and optionally repair documentation drift with machine-readable reports."""
 
 from __future__ import annotations
 
@@ -50,24 +50,56 @@ CROSSLINK_REQUIREMENTS = {
     ],
 }
 
-
 LINK_PATTERN = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 
-def parse_frontmatter(text: str) -> dict[str, str]:
+def parse_frontmatter(text: str) -> tuple[dict[str, str], int, int]:
     lines = text.splitlines()
     if len(lines) < 3 or lines[0].strip() != "---":
-        return {}
+        return {}, -1, -1
 
     metadata: dict[str, str] = {}
-    for line in lines[1:]:
+    end_idx = -1
+    for idx, line in enumerate(lines[1:], start=1):
         if line.strip() == "---":
+            end_idx = idx
             break
         if ":" not in line:
             continue
         key, value = line.split(":", 1)
         metadata[key.strip()] = value.strip().strip('"')
-    return metadata
+
+    if end_idx == -1:
+        return {}, -1, -1
+    return metadata, 0, end_idx
+
+
+def upsert_frontmatter(text: str, owner: str, last_verified: str) -> str:
+    lines = text.splitlines()
+    metadata, start, end = parse_frontmatter(text)
+
+    if start == -1:
+        body = text.strip("\n")
+        return "\n".join([
+            "---",
+            f"owner: {owner}",
+            f"last_verified: {last_verified}",
+            "---",
+            "",
+            body,
+            "",
+        ])
+
+    metadata["owner"] = owner
+    metadata["last_verified"] = last_verified
+
+    rebuilt = ["---"]
+    for key in sorted(metadata):
+        rebuilt.append(f"{key}: {metadata[key]}")
+    rebuilt.append("---")
+
+    suffix = lines[end + 1 :]
+    return "\n".join(rebuilt + suffix) + "\n"
 
 
 def load_template(root: Path) -> str | None:
@@ -102,15 +134,28 @@ def metadata_targets(root: Path, template: str | None) -> set[str]:
     return targets
 
 
+def crosslink_requirements(template: str | None) -> dict[str, list[str]]:
+    requirements = dict(CROSSLINK_REQUIREMENTS)
+    if template == "nextjs-pnpm":
+        requirements["docs/references/nextjs-pnpm.md"] = [
+            "docs/design-docs/index.md",
+            "docs/references/tooling.md",
+        ]
+    elif template == "fastapi-uv":
+        requirements["docs/references/fastapi-uv.md"] = [
+            "docs/design-docs/index.md",
+            "docs/references/tooling.md",
+        ]
+    return requirements
+
+
 def find_broken_links(root: Path, source: Path, text: str) -> list[str]:
     broken: list[str] = []
     for raw_link in LINK_PATTERN.findall(text):
         link = raw_link.strip()
         if not link or link.startswith("#"):
             continue
-        if link.startswith("http://") or link.startswith("https://"):
-            continue
-        if link.startswith("mailto:"):
+        if link.startswith(("http://", "https://", "mailto:")):
             continue
 
         link_path = link.split("#", 1)[0].split("?", 1)[0]
@@ -127,71 +172,9 @@ def find_broken_links(root: Path, source: Path, text: str) -> list[str]:
     return broken
 
 
-def write_report(destination: str, report: dict) -> None:
-    payload = json.dumps(report, indent=2, ensure_ascii=False)
-    if destination == "stdout":
-        print(payload)
-        return
-
-    out = Path(destination).expanduser().resolve()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(payload + "\n", encoding="utf-8")
-
-
-def add_crosslink_findings(root: Path, template: str | None, findings: list[dict[str, str]]) -> None:
-    requirements = dict(CROSSLINK_REQUIREMENTS)
-    if template == "nextjs-pnpm":
-        requirements["docs/references/nextjs-pnpm.md"] = [
-            "docs/design-docs/index.md",
-            "docs/references/tooling.md",
-        ]
-    elif template == "fastapi-uv":
-        requirements["docs/references/fastapi-uv.md"] = [
-            "docs/design-docs/index.md",
-            "docs/references/tooling.md",
-        ]
-
-    for rel, tokens in requirements.items():
-        path = root / rel
-        if not path.exists():
-            findings.append(
-                {
-                    "type": "missing_crosslink_file",
-                    "file": rel,
-                    "severity": "high",
-                    "message": "File required for cross-link validation is missing",
-                    "remediation": "Restore the file or adjust cross-link contract",
-                }
-            )
-            continue
-
-        text = path.read_text(encoding="utf-8")
-        for token in tokens:
-            if token not in text:
-                findings.append(
-                    {
-                        "type": "missing_crosslink_token",
-                        "file": rel,
-                        "severity": "medium",
-                        "message": f"Missing cross-link token: {token}",
-                        "remediation": "Add the missing link/reference token",
-                    }
-                )
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--check", action="store_true")
-    parser.add_argument("--report", default="stdout")
-    parser.add_argument("--stale-days", type=int, default=30)
-    args = parser.parse_args()
-
-    root = Path(__file__).resolve().parents[1]
-    docs_root = root / "docs"
-    template = load_template(root)
-
+def collect_findings(root: Path, template: str | None, stale_days: int) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
-
+    docs_root = root / "docs"
     md_files = [root / "ARCHITECTURE.md"]
     md_files.extend(docs_root.rglob("*.md"))
 
@@ -227,7 +210,7 @@ def main() -> int:
             )
 
         if rel in metadata_required:
-            metadata = parse_frontmatter(text)
+            metadata, _, _ = parse_frontmatter(text)
             owner = metadata.get("owner", "")
             last_verified = metadata.get("last_verified", "")
 
@@ -255,13 +238,13 @@ def main() -> int:
             else:
                 try:
                     verified_date = datetime.strptime(last_verified, "%Y-%m-%d").date()
-                    if verified_date < (date.today() - timedelta(days=args.stale_days)):
+                    if verified_date < (date.today() - timedelta(days=stale_days)):
                         findings.append(
                             {
                                 "type": "stale_metadata",
                                 "file": rel,
                                 "severity": "medium",
-                                "message": f"last_verified is older than {args.stale_days} days ({last_verified})",
+                                "message": f"last_verified is older than {stale_days} days ({last_verified})",
                                 "remediation": "Re-verify doc and update last_verified",
                             }
                         )
@@ -276,22 +259,148 @@ def main() -> int:
                         }
                     )
 
-    add_crosslink_findings(root, template, findings)
+    requirements = crosslink_requirements(template)
+    for rel, tokens in requirements.items():
+        path = root / rel
+        if not path.exists():
+            findings.append(
+                {
+                    "type": "missing_crosslink_file",
+                    "file": rel,
+                    "severity": "high",
+                    "message": "File required for cross-link validation is missing",
+                    "remediation": "Restore the file or adjust cross-link contract",
+                }
+            )
+            continue
+
+        text = path.read_text(encoding="utf-8")
+        for token in tokens:
+            if token not in text:
+                findings.append(
+                    {
+                        "type": "missing_crosslink_token",
+                        "file": rel,
+                        "severity": "medium",
+                        "message": f"Missing cross-link token: {token}",
+                        "remediation": "Add the missing link/reference token",
+                    }
+                )
+
+    return findings
+
+
+def apply_low_risk_repairs(root: Path, template: str | None, stale_days: int) -> list[dict[str, str]]:
+    repairs: list[dict[str, str]] = []
+    today = date.today().isoformat()
+
+    for rel in sorted(metadata_targets(root, template)):
+        path = root / rel
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        metadata, _, _ = parse_frontmatter(text)
+
+        owner = metadata.get("owner", "").strip() or "docs-steward"
+        last_verified = metadata.get("last_verified", "").strip()
+
+        update_last_verified = False
+        if not last_verified:
+            update_last_verified = True
+        else:
+            try:
+                verified_date = datetime.strptime(last_verified, "%Y-%m-%d").date()
+                if verified_date < (date.today() - timedelta(days=stale_days)):
+                    update_last_verified = True
+            except ValueError:
+                update_last_verified = True
+
+        desired_last_verified = today if update_last_verified else last_verified
+        new_text = upsert_frontmatter(text, owner=owner, last_verified=desired_last_verified)
+        if new_text != text:
+            path.write_text(new_text, encoding="utf-8")
+            repairs.append(
+                {
+                    "type": "metadata_repair",
+                    "file": rel,
+                    "action": "updated owner/last_verified",
+                }
+            )
+
+    requirements = crosslink_requirements(template)
+    for rel, tokens in requirements.items():
+        path = root / rel
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        missing = [token for token in tokens if token not in text]
+        if not missing:
+            continue
+
+        lines = [text.rstrip(), "", "## Auto Repairs"]
+        for token in missing:
+            lines.append(f"- Added cross-link token: `{token}`")
+        lines.append("")
+        path.write_text("\n".join(lines), encoding="utf-8")
+        repairs.append(
+            {
+                "type": "crosslink_repair",
+                "file": rel,
+                "action": "appended missing cross-link tokens",
+            }
+        )
+
+    return repairs
+
+
+def write_report(destination: str, report: dict) -> None:
+    payload = json.dumps(report, indent=2, ensure_ascii=False)
+    if destination == "stdout":
+        print(payload)
+        return
+
+    out = Path(destination).expanduser().resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(payload + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--report", default="stdout")
+    parser.add_argument("--stale-days", type=int, default=30)
+    args = parser.parse_args()
+
+    root = Path(__file__).resolve().parents[1]
+    template = load_template(root)
+
+    findings_before = collect_findings(root, template, args.stale_days)
+    repairs: list[dict[str, str]] = []
+
+    if args.write:
+        repairs = apply_low_risk_repairs(root, template, args.stale_days)
+
+    findings_after = collect_findings(root, template, args.stale_days)
 
     report = {
         "tool": "doc_gardening",
         "root": str(root),
+        "writeMode": bool(args.write),
         "summary": {
-            "total_findings": len(findings),
-            "high": sum(1 for f in findings if f["severity"] == "high"),
-            "medium": sum(1 for f in findings if f["severity"] == "medium"),
+            "pre_repair_findings": len(findings_before),
+            "post_repair_findings": len(findings_after),
+            "high": sum(1 for f in findings_after if f["severity"] == "high"),
+            "medium": sum(1 for f in findings_after if f["severity"] == "medium"),
+            "repairs_applied": len(repairs),
         },
-        "findings": findings,
+        "repairs": repairs,
+        "findings": findings_after,
     }
 
     write_report(args.report, report)
 
-    if args.check and findings:
+    if args.check and findings_after:
         return 1
     return 0
 

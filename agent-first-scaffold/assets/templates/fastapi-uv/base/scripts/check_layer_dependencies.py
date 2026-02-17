@@ -198,7 +198,12 @@ def main() -> int:
     config, config_errors = load_layers_config(root)
     if config is None:
         for error in config_errors:
-            print(f"[LAYER-LINT] {error}")
+            print(
+                "[LAYER-LINT] "
+                f"rule=layer.config | violation={error} | "
+                "remediation=Fix docs/architecture/layers.json schema and required keys. | "
+                "doc_link=docs/architecture/layers.json"
+            )
         return 1
 
     layer_order = config["layerOrder"]
@@ -227,7 +232,12 @@ def main() -> int:
 
     if errors:
         for error in errors:
-            print(f"[LAYER-LINT] {error}")
+            print(
+                "[LAYER-LINT] "
+                f"rule=layer.dependency | violation={error} | "
+                "remediation=Keep imports same-layer or next-layer and respect Providers boundaries. | "
+                "doc_link=docs/architecture/layers.json"
+            )
         return 1
 
     print("[OK] layer dependencies validated")

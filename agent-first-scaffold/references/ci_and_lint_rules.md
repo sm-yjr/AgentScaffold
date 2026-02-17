@@ -34,11 +34,12 @@ Required baseline:
 - pnpm setup
 - Commands:
   - `pnpm install --frozen-lockfile`
-  - `pnpm format`
-  - `pnpm lint`
-  - `pnpm typecheck`
-  - `pnpm test`
-  - `pnpm knowledge:check`
+  - `pnpm check`
+  - `python3 scripts/validate_knowledge_base.py`
+  - `python3 scripts/check_architecture_rules.py`
+  - `python3 scripts/check_layer_dependencies.py`
+  - `python3 scripts/check_ci_docs_sync.py`
+  - `python3 scripts/run_non_critical_checks.py`
 
 Expected config files:
 
@@ -67,11 +68,12 @@ Expected config files:
 
 Enhanced profile adds recurring maintenance jobs:
 
-- `doc-gardening`: detect stale docs and TODO drift
-- `quality-grade-refresh`: refresh quality gradecard metadata
+- `doc-gardening`: detect stale docs and TODO drift; in nextjs enhanced it can run in write mode and open PRs.
+- `quality-grade-refresh`: refresh quality gradecard metadata and open PRs.
 
 Enhanced closure requirements:
 
 - `quality-grade-refresh` writes updates and can auto-open a PR.
-- `doc-gardening` publishes JSON report artifacts and upserts an issue when findings exist.
+- `doc-gardening` publishes JSON report artifacts and can open fix-up PRs.
 - Both jobs must install Python explicitly and emit machine-readable reports.
+- Low-risk automerge is allowed only when `scripts/check_automerge_allowlist.py` passes.

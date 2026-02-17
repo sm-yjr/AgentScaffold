@@ -17,9 +17,9 @@ Every scaffold must include the following paths:
 
 - `AGENTS.md`
 - `ARCHITECTURE.md`
+- `docs/architecture/layers.json`
 - `docs/design-docs/index.md`
 - `docs/design-docs/core-beliefs.md`
-- `docs/architecture/layers.json`
 - `docs/exec-plans/active/.gitkeep`
 - `docs/exec-plans/active/README.md`
 - `docs/exec-plans/completed/.gitkeep`
@@ -58,6 +58,7 @@ Every scaffold must include the following paths:
 - `pnpm-lock.yaml` is committed and used with frozen installs
 - TypeScript + Next.js app baseline files
 - Formatting and linting configuration
+- `docs/references/harness-skills.md` exists as map entry for embedded harness modules
 
 ### fastapi-uv
 
@@ -74,3 +75,24 @@ When `profile=enhanced`, scaffold must include:
 - `.github/workflows/quality-grade-refresh.yml`
 - Worktree helper script (`scripts/create_worktree.sh`)
 - Maintenance scripts for doc gardening and quality refresh
+
+For `nextjs-pnpm` enhanced profile, scaffold must also include:
+
+- Repo-embedded skills under `.agents/skills/*/SKILL.md`
+- Harness scripts:
+  - `scripts/new_exec_plan.py`, `scripts/close_exec_plan.py`, `scripts/update_docs_index.py`
+  - `scripts/worktree_up.py`, `scripts/worktree_down.py`, `scripts/find_free_port.py`
+  - `scripts/ui_run_playwright.mjs`
+  - `scripts/obs_up.sh`, `scripts/obs_down.sh`, `scripts/obs_query.py`
+  - `scripts/evidence_record.py`
+  - `scripts/pr_create.py`, `scripts/pr_sync_followups.py`
+  - `scripts/ci_triage.py`
+  - `scripts/check_automerge_allowlist.py`
+  - `scripts/check_taste_invariants.py`
+- Observability harness config at `.harness/observability/docker-compose.yml`
+- Scenario fixtures under `ui_scenarios/`
+- Artifact roots for deterministic outputs:
+  - `.worktrees/<task>/state.json`
+  - `.codex/artifacts/ui/<task>/...`
+  - `.codex/artifacts/obs/<task>/...`
+  - `.codex/artifacts/evidence/<issue>/before_after.md`

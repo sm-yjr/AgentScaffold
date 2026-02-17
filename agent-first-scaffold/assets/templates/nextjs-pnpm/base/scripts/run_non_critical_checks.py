@@ -75,7 +75,14 @@ def main() -> int:
     if (root / "scripts" / "doc_gardening.py").exists():
         checks.append(("doc-gardening", [sys.executable, "scripts/doc_gardening.py", "--check", "--report", "stdout"]))
     if (root / "scripts" / "quality_grade_refresh.py").exists():
-        checks.append(("quality-grade-refresh", [sys.executable, "scripts/quality_grade_refresh.py", "--check", "--report", "stdout"]))
+        checks.append(
+            (
+                "quality-grade-refresh",
+                [sys.executable, "scripts/quality_grade_refresh.py", "--check", "--max-age-days", "7", "--report", "stdout"],
+            )
+        )
+    if (root / "scripts" / "check_taste_invariants.py").exists():
+        checks.append(("taste-invariants", [sys.executable, "scripts/check_taste_invariants.py"]))
 
     if not checks:
         print("[OK] no non-critical checks available in this profile")

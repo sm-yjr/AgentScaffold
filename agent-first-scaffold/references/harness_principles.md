@@ -39,6 +39,7 @@ Enforcement:
 - Required docs tree checks in `validate_scaffold.py`
 - Repo-local `scripts/validate_knowledge_base.py` runs in CI
 - Active/completed plan READMEs enforce progress log and decision log capture
+- Enhanced profile includes docs stewardship scripts (`new_exec_plan.py`, `close_exec_plan.py`, `update_docs_index.py`)
 
 ## 4) Encode constraints mechanically, not socially
 
@@ -52,7 +53,7 @@ Enforcement:
 - Architecture boundary lint (`scripts/check_architecture_rules.py`) runs locally and in CI
 - Layer dependency lint (`scripts/check_layer_dependencies.py`) reads `docs/architecture/layers.json` and validates actual code imports
 - CI/docs sync lint (`scripts/check_ci_docs_sync.py`) prevents docs and workflow drift
-- Enhanced profile adds recurring doc-gardening and quality refresh jobs
+- Enhanced profile adds taste invariants (`scripts/check_taste_invariants.py`) and repo-embedded skill contracts
 
 ## 5) Keep a small template set and predictable structure
 
@@ -81,3 +82,17 @@ Enforcement:
   - worktree helper script for isolated task loops
   - merge-mode aware non-critical checks with follow-up artifact generation and CI-visible summaries/artifacts
   - throughput-first default merge behavior with explicit strict override
+  - auto-PR cleanup with low-risk automerge gated by `scripts/check_automerge_allowlist.py`
+
+## 7) Improve agent legibility across execution surfaces
+
+Principle:
+
+- UI, logs, metrics, and traces should be directly legible to agents
+
+Enforcement:
+
+- Enhanced nextjs profile ships worktree/runtime harness scripts
+- UI evidence generation (`scripts/ui_run_playwright.mjs`)
+- Observability helpers (`scripts/obs_up.sh`, `scripts/obs_query.py`)
+- Evidence packaging (`scripts/evidence_record.py`)

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Refresh and validate quality gradecard timestamps."""
+"""Refresh and validate quality gradecard timestamps with bounded staleness."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROW_PATTERN = re.compile(r"^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*$")
@@ -28,6 +28,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--report", default="stdout")
+    parser.add_argument("--max-age-days", type=int, default=7)
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parents[1]
@@ -37,7 +38,7 @@ def main() -> int:
         report = {
             "tool": "quality_grade_refresh",
             "root": str(root),
-            "summary": {"total_findings": 1},
+            "summary": {"total_findings": 1, "updated": False},
             "findings": [
                 {
                     "type": "missing_gradecard",
@@ -52,6 +53,7 @@ def main() -> int:
         return 1
 
     today = date.today().isoformat()
+    cutoff = date.today() - timedelta(days=args.max_age_days)
     lines = gradecard.read_text(encoding="utf-8").splitlines()
 
     findings: list[dict[str, str]] = []
@@ -69,13 +71,28 @@ def main() -> int:
             updated_lines.append(line)
             continue
 
-        if last_updated != today:
+        stale = False
+        invalid_date = False
+
+        try:
+            last_date = datetime.strptime(last_updated, "%Y-%m-%d").date()
+            if last_date < cutoff:
+                stale = True
+        except ValueError:
+            invalid_date = True
+
+        if stale or invalid_date:
             findings.append(
                 {
-                    "type": "stale_grade_row",
+                    "type": "stale_grade_row" if stale else "invalid_grade_row_date",
                     "file": "docs/quality/gradecard.md",
                     "severity": "medium",
-                    "message": f"{domain}/{layer} has stale Last Updated: {last_updated}",
+                    "message": (
+                        f"{domain}/{layer} has stale Last Updated: {last_updated} "
+                        f"(max age {args.max_age_days} days)"
+                        if stale
+                        else f"{domain}/{layer} has invalid Last Updated: {last_updated}"
+                    ),
                     "remediation": "Refresh row timestamp to current date",
                 }
             )
@@ -84,7 +101,8 @@ def main() -> int:
 
         updated_lines.append(line)
 
-    if args.write and updated_lines != lines:
+    updated = bool(args.write and updated_lines != lines)
+    if updated:
         gradecard.write_text("\n".join(updated_lines) + "\n", encoding="utf-8")
 
     report = {
@@ -92,7 +110,8 @@ def main() -> int:
         "root": str(root),
         "summary": {
             "total_findings": len(findings),
-            "updated": bool(args.write and updated_lines != lines),
+            "updated": updated,
+            "max_age_days": args.max_age_days,
         },
         "findings": findings,
     }

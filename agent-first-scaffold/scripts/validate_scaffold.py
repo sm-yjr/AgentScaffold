@@ -54,6 +54,41 @@ ENHANCED_REQUIRED_FILES = [
     "scripts/create_worktree.sh",
 ]
 
+NEXTJS_ENHANCED_SKILL_FILES = [
+    ".agents/skills/knowledge-base-steward/SKILL.md",
+    ".agents/skills/architecture-and-taste-guards/SKILL.md",
+    ".agents/skills/worktree-dev-harness/SKILL.md",
+    ".agents/skills/ui-legibility-harness/SKILL.md",
+    ".agents/skills/observability-harness/SKILL.md",
+    ".agents/skills/evidence-recorder/SKILL.md",
+    ".agents/skills/pr-and-review-ops/SKILL.md",
+    ".agents/skills/ci-triage-and-recovery/SKILL.md",
+    ".agents/skills/entropy-gc-bot/SKILL.md",
+]
+
+NEXTJS_ENHANCED_HARNESS_FILES = [
+    ".harness/observability/docker-compose.yml",
+    ".harness/observability/prometheus.yml",
+    "docs/architecture/golden-principles.md",
+    "ui_scenarios/smoke.json",
+    "scripts/new_exec_plan.py",
+    "scripts/close_exec_plan.py",
+    "scripts/update_docs_index.py",
+    "scripts/find_free_port.py",
+    "scripts/worktree_up.py",
+    "scripts/worktree_down.py",
+    "scripts/ui_run_playwright.mjs",
+    "scripts/obs_up.sh",
+    "scripts/obs_down.sh",
+    "scripts/obs_query.py",
+    "scripts/evidence_record.py",
+    "scripts/pr_create.py",
+    "scripts/pr_sync_followups.py",
+    "scripts/ci_triage.py",
+    "scripts/check_automerge_allowlist.py",
+    "scripts/check_taste_invariants.py",
+]
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate generated scaffold")
@@ -407,6 +442,7 @@ def validate_template_specific(report: dict, root: Path, template: str | None) -
             ".prettierrc.json",
             ".eslintrc.json",
             "app/page.tsx",
+            "docs/references/harness-skills.md",
         ]
         missing = [p for p in required if not (root / p).exists()]
         add_check(
@@ -557,7 +593,7 @@ def validate_template_specific(report: dict, root: Path, template: str | None) -
         add_check(report, "template-specific", False, "unknown or missing template in scaffold config")
 
 
-def validate_enhanced_profile(report: dict, root: Path, profile: str | None) -> None:
+def validate_enhanced_profile(report: dict, root: Path, template: str | None, profile: str | None) -> None:
     if profile != "enhanced":
         add_check(report, "enhanced-files", True, "profile is base; enhanced files not required")
         return
@@ -582,13 +618,13 @@ def validate_enhanced_profile(report: dict, root: Path, profile: str | None) -> 
     add_check(
         report,
         "enhanced-doc-gardening-schedule",
-        "schedule:" in doc_text and "scripts/doc_gardening.py --check --report" in doc_text,
-        "doc-gardening workflow has schedule and report-producing check command",
+        "schedule:" in doc_text and "scripts/doc_gardening.py" in doc_text and "--report" in doc_text,
+        "doc-gardening workflow has schedule and report-producing command",
     )
     add_check(
         report,
         "enhanced-quality-refresh-schedule",
-        "schedule:" in quality_text and "scripts/quality_grade_refresh.py --write --report" in quality_text,
+        "schedule:" in quality_text and "scripts/quality_grade_refresh.py --write" in quality_text,
         "quality refresh workflow has schedule and write/report command",
     )
     add_check(
@@ -603,27 +639,111 @@ def validate_enhanced_profile(report: dict, root: Path, profile: str | None) -> 
         "actions/setup-python@v5" in quality_text and 'python-version: "3.12"' in quality_text,
         "quality refresh workflow sets up Python 3.12",
     )
-    add_check(
-        report,
-        "enhanced-doc-gardening-closure",
-        (
-            "actions/upload-artifact@v4" in doc_text
-            and "actions/github-script@v7" in doc_text
-            and "issues: write" in doc_text
-        ),
-        "doc-gardening workflow uploads report artifacts and upserts issues",
-    )
-    add_check(
-        report,
-        "enhanced-quality-refresh-closure",
-        (
-            "actions/upload-artifact@v4" in quality_text
-            and "peter-evans/create-pull-request@v7" in quality_text
-            and "contents: write" in quality_text
-            and "pull-requests: write" in quality_text
-        ),
-        "quality refresh workflow uploads report artifacts and can create PRs",
-    )
+    if template == "nextjs-pnpm":
+        skill_missing = [path for path in NEXTJS_ENHANCED_SKILL_FILES if not (root / path).exists()]
+        harness_missing = [path for path in NEXTJS_ENHANCED_HARNESS_FILES if not (root / path).exists()]
+        add_check(
+            report,
+            "enhanced-nextjs-skill-files",
+            not skill_missing,
+            "all embedded harness skills present"
+            if not skill_missing
+            else f"missing: {', '.join(skill_missing)}",
+        )
+        add_check(
+            report,
+            "enhanced-nextjs-harness-files",
+            not harness_missing,
+            "all nextjs harness files present"
+            if not harness_missing
+            else f"missing: {', '.join(harness_missing)}",
+        )
+        add_check(
+            report,
+            "enhanced-doc-gardening-closure",
+            (
+                "actions/upload-artifact@v4" in doc_text
+                and "peter-evans/create-pull-request@v7" in doc_text
+                and "scripts/check_automerge_allowlist.py" in doc_text
+                and "contents: write" in doc_text
+                and "pull-requests: write" in doc_text
+            ),
+            "doc-gardening workflow uploads report artifacts and can create PR with allowlist gating",
+        )
+        add_check(
+            report,
+            "enhanced-quality-refresh-closure",
+            (
+                "actions/upload-artifact@v4" in quality_text
+                and "peter-evans/create-pull-request@v7" in quality_text
+                and "scripts/check_automerge_allowlist.py" in quality_text
+                and "--max-age-days 7" in quality_text
+                and "contents: write" in quality_text
+                and "pull-requests: write" in quality_text
+            ),
+            "quality refresh workflow uploads report artifacts and can create PR with allowlist gating",
+        )
+
+        help_checks = [
+            ("enhanced-help-new-exec-plan", [sys.executable, "scripts/new_exec_plan.py", "--help"]),
+            ("enhanced-help-close-exec-plan", [sys.executable, "scripts/close_exec_plan.py", "--help"]),
+            ("enhanced-help-update-docs-index", [sys.executable, "scripts/update_docs_index.py", "--help"]),
+            ("enhanced-help-find-free-port", [sys.executable, "scripts/find_free_port.py", "--help"]),
+            ("enhanced-help-worktree-up", [sys.executable, "scripts/worktree_up.py", "--help"]),
+            ("enhanced-help-worktree-down", [sys.executable, "scripts/worktree_down.py", "--help"]),
+            ("enhanced-help-ui-playwright", ["node", "scripts/ui_run_playwright.mjs", "--help"]),
+            ("enhanced-help-obs-up", ["bash", "scripts/obs_up.sh", "--help"]),
+            ("enhanced-help-obs-down", ["bash", "scripts/obs_down.sh", "--help"]),
+            ("enhanced-help-obs-query", [sys.executable, "scripts/obs_query.py", "--help"]),
+            ("enhanced-help-evidence-record", [sys.executable, "scripts/evidence_record.py", "--help"]),
+            ("enhanced-help-pr-create", [sys.executable, "scripts/pr_create.py", "--help"]),
+            ("enhanced-help-pr-sync", [sys.executable, "scripts/pr_sync_followups.py", "--help"]),
+            ("enhanced-help-ci-triage", [sys.executable, "scripts/ci_triage.py", "--help"]),
+            (
+                "enhanced-help-check-automerge-allowlist",
+                [sys.executable, "scripts/check_automerge_allowlist.py", "--help"],
+            ),
+            (
+                "enhanced-help-check-taste-invariants",
+                [sys.executable, "scripts/check_taste_invariants.py", "--help"],
+            ),
+        ]
+        for name, command in help_checks:
+            result = subprocess.run(
+                command,
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            add_check(
+                report,
+                name,
+                result.returncode == 0,
+                "help command executed" if result.returncode == 0 else (result.stderr.strip() or result.stdout.strip()),
+            )
+    else:
+        add_check(
+            report,
+            "enhanced-doc-gardening-closure",
+            (
+                "actions/upload-artifact@v4" in doc_text
+                and "actions/github-script@v7" in doc_text
+                and "issues: write" in doc_text
+            ),
+            "doc-gardening workflow uploads report artifacts and upserts issues",
+        )
+        add_check(
+            report,
+            "enhanced-quality-refresh-closure",
+            (
+                "actions/upload-artifact@v4" in quality_text
+                and "peter-evans/create-pull-request@v7" in quality_text
+                and "contents: write" in quality_text
+                and "pull-requests: write" in quality_text
+            ),
+            "quality refresh workflow uploads report artifacts and can create PRs",
+        )
 
 
 def write_report(report: dict, destination: str) -> None:
@@ -669,7 +789,7 @@ def main() -> int:
     validate_template_specific(report, target, template)
     validate_ci_mechanical_rules(report, target, template)
     run_repo_lints(report, target)
-    validate_enhanced_profile(report, target, profile)
+    validate_enhanced_profile(report, target, template, profile)
 
     report["passed"] = len(report["errors"]) == 0
 

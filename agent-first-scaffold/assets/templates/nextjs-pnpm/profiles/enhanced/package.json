@@ -1,0 +1,50 @@
+{
+  "name": "{{PROJECT_NAME}}",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.4.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "knowledge:check": "python3 scripts/validate_knowledge_base.py",
+    "architecture:check": "python3 scripts/check_architecture_rules.py",
+    "layers:check": "python3 scripts/check_layer_dependencies.py",
+    "ci-doc-sync:check": "python3 scripts/check_ci_docs_sync.py",
+    "noncritical:check": "python3 scripts/run_non_critical_checks.py",
+    "taste:check": "python3 scripts/check_taste_invariants.py",
+    "worktree:up": "python3 scripts/worktree_up.py",
+    "worktree:down": "python3 scripts/worktree_down.py",
+    "ui:harness": "node scripts/ui_run_playwright.mjs",
+    "obs:up": "bash scripts/obs_up.sh",
+    "obs:down": "bash scripts/obs_down.sh",
+    "obs:query": "python3 scripts/obs_query.py",
+    "evidence:record": "python3 scripts/evidence_record.py",
+    "pr:create": "python3 scripts/pr_create.py",
+    "pr:sync-followups": "python3 scripts/pr_sync_followups.py",
+    "ci:triage": "python3 scripts/ci_triage.py",
+    "check": "pnpm format && pnpm lint && pnpm typecheck && pnpm test && pnpm knowledge:check && pnpm architecture:check && pnpm layers:check && pnpm ci-doc-sync:check"
+  },
+  "dependencies": {
+    "next": "15.2.0",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "zod": "3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.13.4",
+    "@types/react": "19.0.10",
+    "@types/react-dom": "19.0.4",
+    "eslint": "9.20.1",
+    "eslint-config-next": "15.2.0",
+    "playwright": "1.52.0",
+    "prettier": "3.5.0",
+    "typescript": "5.7.3",
+    "vitest": "3.0.5"
+  }
+}
