@@ -11,4 +11,4 @@ last_verified: {{GENERATED_DATE}}
 | tooling | ci-lint | B | {{GENERATED_DATE}} | mechanical checks enabled |
 | docs | knowledge-base | B | {{GENERATED_DATE}} | map + references in place |
 
-Follow-up queue: `docs/exec-plans/tech-debt-tracker.md`
+Follow-up queue: [docs/exec-plans/tech-debt-tracker.md](../exec-plans/tech-debt-tracker.md)

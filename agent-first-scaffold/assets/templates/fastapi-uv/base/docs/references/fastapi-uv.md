@@ -5,7 +5,7 @@ last_verified: {{GENERATED_DATE}}
 
 # FastAPI + uv Reference
 
-Companion docs: `docs/design-docs/index.md`, `docs/references/tooling.md`
+Companion docs: [docs/design-docs/index.md](../design-docs/index.md), [docs/references/tooling.md](tooling.md)
 
 ## Baseline Commands
 

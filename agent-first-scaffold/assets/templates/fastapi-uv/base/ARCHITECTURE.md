@@ -33,7 +33,7 @@ Executable layer config: `docs/architecture/layers.json`.
 
 - Keep modules small and explicit.
 - Keep business terms in types and specs.
-- Keep decisions discoverable in `docs/design-docs/` and `docs/exec-plans/`.
+- Keep decisions discoverable in [Design Docs](docs/design-docs/index.md) and [Execution Plans](docs/exec-plans/).
 
 ## Mechanical Guardrails
 
@@ -46,6 +46,6 @@ Executable layer config: `docs/architecture/layers.json`.
 
 ## Navigation
 
-- Design map: `docs/design-docs/index.md`
-- Active plan flow: `docs/exec-plans/active/README.md`
-- Completed plan flow: `docs/exec-plans/completed/README.md`
+- Design map: [docs/design-docs/index.md](docs/design-docs/index.md)
+- Active plan flow: [docs/exec-plans/active/README.md](docs/exec-plans/active/README.md)
+- Completed plan flow: [docs/exec-plans/completed/README.md](docs/exec-plans/completed/README.md)

@@ -24,6 +24,9 @@ Merge mode policy:
 - `throughput`: non-critical checks failing produce follow-up artifacts instead of blocking
 - Default profile policy should prefer `throughput` for high-velocity loops
 - Throughput follow-up artifacts must be visible in CI summaries and uploaded artifacts
+- Taste invariants are severity-scoped:
+  - `hard`: blocking in CI
+  - `soft`: recorded by non-critical checks and follow-up artifacts in throughput mode
 
 ## nextjs-pnpm
 
@@ -75,6 +78,7 @@ Enhanced closure requirements:
 
 - `quality-grade-refresh` writes updates and can auto-open a PR.
 - `doc-gardening` publishes JSON report artifacts and can open fix-up PRs.
+- `doc-gardening` must scan first and run write mode only when findings exist.
 - Both jobs must install Python explicitly and emit machine-readable reports.
 - Low-risk automerge is allowed only when `scripts/check_automerge_allowlist.py` passes.
 - `doc-gardening` repairs must be semantic (real markdown links), not token-only text injection.

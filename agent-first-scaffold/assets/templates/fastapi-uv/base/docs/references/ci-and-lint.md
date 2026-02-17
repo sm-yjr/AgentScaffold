@@ -5,7 +5,7 @@ last_verified: {{GENERATED_DATE}}
 
 # CI and Lint Reference
 
-Source workflow: `.github/workflows/ci.yml`
+Source workflow: [.github/workflows/ci.yml](../../.github/workflows/ci.yml)
 
 CI runs:
 
@@ -27,3 +27,5 @@ Throughput mode follow-up visibility:
 
 - Follow-up markdown is appended to `$GITHUB_STEP_SUMMARY` when present.
 - `.codex/followups/` is uploaded as CI artifact (`noncritical-followups`).
+
+Sync validator: [scripts/check_ci_docs_sync.py](../../scripts/check_ci_docs_sync.py)

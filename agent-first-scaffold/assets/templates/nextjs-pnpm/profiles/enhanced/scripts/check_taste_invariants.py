@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -27,8 +28,19 @@ NEXT_ROUTE_METHOD_TOKENS = [
 BOUNDARY_PARSE_TOKENS = ["safeParse(", ".parse(", "z.object(", "zod"]
 
 
-def emit(rule: str, violation: str, remediation: str) -> str:
-    return f"rule={rule} | violation={violation} | remediation={remediation} | doc_link={DOC_LINK}"
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Validate taste invariants")
+    parser.add_argument("--severity", choices=["hard", "soft", "all"], default="all")
+    return parser.parse_args()
+
+
+def emit(rule: str, severity: str, violation: str, remediation: str) -> dict[str, str]:
+    return {
+        "rule": rule,
+        "severity": severity,
+        "violation": violation,
+        "remediation": remediation,
+    }
 
 
 def should_scan(path: Path) -> bool:
@@ -37,42 +49,46 @@ def should_scan(path: Path) -> bool:
     return not any(part in SKIP_DIRS for part in path.parts)
 
 
-def validate_source_file(path: Path, root: Path, errors: list[str]) -> None:
+def validate_source_file(path: Path, root: Path, issues: list[dict[str, str]]) -> None:
     rel = path.relative_to(root).as_posix()
     content = path.read_text(encoding="utf-8", errors="ignore")
     lines = content.splitlines()
 
     if len(lines) > MAX_SOURCE_LINES:
-        errors.append(
+        issues.append(
             emit(
                 "taste.file_size",
+                "soft",
                 f"{rel} has {len(lines)} lines (limit {MAX_SOURCE_LINES})",
                 "Split the file into smaller modules so change intent remains legible.",
             )
         )
 
     if ": any" in content or "as any" in content:
-        errors.append(
+        issues.append(
             emit(
                 "taste.no_any",
+                "hard",
                 f"{rel} uses 'any'",
                 "Replace 'any' with concrete type or schema-validated boundary type.",
             )
         )
 
     if "yolo" in content.lower():
-        errors.append(
+        issues.append(
             emit(
                 "taste.no_yolo",
+                "soft",
                 f"{rel} contains YOLO-style marker",
                 "Use typed SDKs and explicit boundary validation.",
             )
         )
 
     if "console.log(" in content:
-        errors.append(
+        issues.append(
             emit(
                 "taste.structured_logs",
+                "hard",
                 f"{rel} uses console.log",
                 "Use a structured logger utility instead of ad-hoc console logging.",
             )
@@ -82,24 +98,33 @@ def validate_source_file(path: Path, root: Path, errors: list[str]) -> None:
         has_handler = any(token in content for token in NEXT_ROUTE_METHOD_TOKENS)
         has_parse = any(token in content for token in BOUNDARY_PARSE_TOKENS)
         if has_handler and not has_parse:
-            errors.append(
+            issues.append(
                 emit(
                     "taste.boundary_parse",
+                    "hard",
                     f"{rel} handles request boundaries without explicit schema parse",
                     "Parse boundary input with zod before using untrusted request payloads.",
                 )
             )
 
 
+def filter_issues(issues: list[dict[str, str]], severity: str) -> list[dict[str, str]]:
+    if severity == "all":
+        return issues
+    return [issue for issue in issues if issue["severity"] == severity]
+
+
 def main() -> int:
+    args = parse_args()
     root = Path(__file__).resolve().parents[1]
     principles = root / DOC_LINK
-    errors: list[str] = []
+    issues: list[dict[str, str]] = []
 
     if not principles.exists():
-        errors.append(
+        issues.append(
             emit(
                 "taste.doc.exists",
+                "hard",
                 f"Missing {DOC_LINK}",
                 "Restore golden principles document in docs/architecture.",
             )
@@ -108,9 +133,10 @@ def main() -> int:
         text = principles.read_text(encoding="utf-8").lower()
         for token in REQUIRED_TOKENS:
             if token not in text:
-                errors.append(
+                issues.append(
                     emit(
                         "taste.doc.token",
+                        "soft",
                         f"Golden principles missing token '{token}'",
                         "Add the missing token to keep invariants explicit.",
                     )
@@ -119,14 +145,22 @@ def main() -> int:
     for path in root.rglob("*"):
         if not path.is_file() or not should_scan(path):
             continue
-        validate_source_file(path, root, errors)
+        validate_source_file(path, root, issues)
 
-    if errors:
-        for error in errors:
-            print(f"[TASTE-LINT] {error}")
+    scoped_issues = filter_issues(issues, args.severity)
+    if scoped_issues:
+        for issue in scoped_issues:
+            print(
+                "[TASTE-LINT] "
+                f"severity={issue['severity']} | "
+                f"rule={issue['rule']} | "
+                f"violation={issue['violation']} | "
+                f"remediation={issue['remediation']} | "
+                f"doc_link={DOC_LINK}"
+            )
         return 1
 
-    print("[OK] taste invariants validated")
+    print(f"[OK] taste invariants validated (scope={args.severity})")
     return 0
 
 

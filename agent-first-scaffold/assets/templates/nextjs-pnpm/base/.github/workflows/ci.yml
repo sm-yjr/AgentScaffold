@@ -45,6 +45,14 @@ jobs:
       - name: Validate CI/docs sync
         run: python3 scripts/check_ci_docs_sync.py
 
+      - name: Validate hard taste invariants (if configured)
+        run: |
+          if [ -f scripts/check_taste_invariants.py ]; then
+            python3 scripts/check_taste_invariants.py --severity hard
+          else
+            echo "No taste invariant checker in this profile."
+          fi
+
       - name: Run non-critical checks (merge-mode aware)
         run: python3 scripts/run_non_critical_checks.py --report .codex/reports/noncritical-checks.json
 

@@ -17,6 +17,7 @@ REQUIRED_TOKENS = {
         "python3 scripts/check_architecture_rules.py",
         "python3 scripts/check_layer_dependencies.py",
         "python3 scripts/check_ci_docs_sync.py",
+        "python3 scripts/check_taste_invariants.py --severity hard",
         "python3 scripts/run_non_critical_checks.py",
         "Append non-critical follow-ups",
         "Upload non-critical follow-ups",

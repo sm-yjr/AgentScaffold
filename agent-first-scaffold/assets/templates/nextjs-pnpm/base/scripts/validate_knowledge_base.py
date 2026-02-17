@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 import json
+import posixpath
+import re
 import sys
 from pathlib import Path
 
@@ -43,6 +45,7 @@ STATIC_METADATA_REQUIRED = {
 }
 
 STALE_DAYS = 90
+LINK_PATTERN = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 
 def parse_top_level_metadata(text: str) -> dict[str, str]:
@@ -120,6 +123,42 @@ def metadata_targets(root: Path, template: str | None) -> set[str]:
     return targets
 
 
+def clean_link_target(raw_link: str) -> str:
+    return raw_link.split("#", 1)[0].split("?", 1)[0].strip()
+
+
+def normalize_relative(rel: str) -> str:
+    return posixpath.normpath(rel).replace("\\", "/").lstrip("./")
+
+
+def resolve_reference(source_rel: str, link: str) -> str:
+    source_parent = Path(source_rel).parent.as_posix()
+    if link.startswith("/"):
+        return normalize_relative(link.lstrip("/"))
+    return normalize_relative(posixpath.join(source_parent, link))
+
+
+def has_semantic_crosslink(source_rel: str, text: str, token: str) -> bool:
+    raw_token = token.rstrip("/")
+    token_candidates = {
+        normalize_relative(raw_token),
+        resolve_reference(source_rel, raw_token),
+    }
+    expects_directory = token.endswith("/")
+
+    for raw_link in LINK_PATTERN.findall(text):
+        link = clean_link_target(raw_link)
+        if not link or link.startswith(("http://", "https://", "mailto:")):
+            continue
+        resolved = resolve_reference(source_rel, link).rstrip("/")
+        if expects_directory:
+            if any(resolved == candidate or resolved.startswith(f"{candidate}/") for candidate in token_candidates):
+                return True
+        elif resolved in token_candidates:
+            return True
+    return False
+
+
 def validate_crosslinks(root: Path, template: str | None, errors: list[str]) -> None:
     requirements = {
         "ARCHITECTURE.md": [
@@ -171,8 +210,8 @@ def validate_crosslinks(root: Path, template: str | None, errors: list[str]) -> 
 
         text = path.read_text(encoding="utf-8")
         for token in tokens:
-            if token not in text:
-                errors.append(f"{rel} missing required cross-link token: {token}")
+            if not has_semantic_crosslink(rel, text, token):
+                errors.append(f"{rel} missing semantic cross-link: {token}")
 
 
 def main() -> int:

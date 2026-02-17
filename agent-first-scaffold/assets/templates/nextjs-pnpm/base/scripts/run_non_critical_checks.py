@@ -82,7 +82,7 @@ def main() -> int:
             )
         )
     if (root / "scripts" / "check_taste_invariants.py").exists():
-        checks.append(("taste-invariants", [sys.executable, "scripts/check_taste_invariants.py"]))
+        checks.append(("taste-invariants-soft", [sys.executable, "scripts/check_taste_invariants.py", "--severity", "soft"]))
 
     if not checks:
         print("[OK] no non-critical checks available in this profile")

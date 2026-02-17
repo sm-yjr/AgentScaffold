@@ -5,7 +5,7 @@ last_verified: {{GENERATED_DATE}}
 
 # Tooling Reference
 
-Related docs: `ARCHITECTURE.md`, `docs/references/ci-and-lint.md`
+Related docs: [ARCHITECTURE.md](../../ARCHITECTURE.md), [docs/references/ci-and-lint.md](ci-and-lint.md)
 
 Core tools:
 
@@ -15,4 +15,4 @@ Core tools:
 - pytest
 
 Enhanced profile adds compatibility harness entrypoints and repo-embedded skills.
-See `docs/references/harness-skills.md` when profile is `enhanced`.
+See [docs/references/harness-skills.md](harness-skills.md) when profile is `enhanced`.

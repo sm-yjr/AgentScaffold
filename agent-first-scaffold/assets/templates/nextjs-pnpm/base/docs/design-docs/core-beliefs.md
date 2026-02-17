@@ -5,7 +5,7 @@ last_verified: {{GENERATED_DATE}}
 
 # Core Beliefs
 
-Context map: `AGENTS.md` and `ARCHITECTURE.md` define how these beliefs are applied.
+Context map: [AGENTS.md](../../AGENTS.md) and [ARCHITECTURE.md](../../ARCHITECTURE.md) define how these beliefs are applied.
 
 1. Human intent steers; agents execute.
 2. Repository-local artifacts are the source of truth.

@@ -5,7 +5,7 @@ last_verified: {{GENERATED_DATE}}
 
 # Tooling Reference
 
-Related docs: `ARCHITECTURE.md`, `docs/references/ci-and-lint.md`, `docs/references/harness-skills.md`
+Related docs: [ARCHITECTURE.md](../../ARCHITECTURE.md), [docs/references/ci-and-lint.md](ci-and-lint.md), [docs/references/harness-skills.md](harness-skills.md)
 
 Core tools:
 
