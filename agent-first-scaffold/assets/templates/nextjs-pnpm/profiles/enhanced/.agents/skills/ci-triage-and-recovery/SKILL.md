@@ -8,4 +8,5 @@ description: Classify CI failures and output reproducible local commands and rem
 ## Workflow
 1. `python3 scripts/ci_triage.py --run-id <id>` or `--log-file <path>`
 2. Inspect `.codex/reports/ci-triage.json`
-3. Apply suggested repro command and remediation path.
+3. Inspect `.codex/followups/ci.md` and execute suggested actions.
+4. Optional: `--rerun-failed` to retry failed CI jobs.
