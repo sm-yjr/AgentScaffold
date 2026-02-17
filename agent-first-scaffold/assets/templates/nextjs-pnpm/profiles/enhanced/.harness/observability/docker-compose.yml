@@ -4,7 +4,7 @@ services:
   prometheus:
     image: prom/prometheus:v2.54.1
     ports:
-      - "9090:9090"
+      - "${PROM_PORT:-9090}:9090"
     command:
       - --config.file=/etc/prometheus/prometheus.yml
     volumes:
@@ -13,13 +13,13 @@ services:
   loki:
     image: grafana/loki:3.1.1
     ports:
-      - "3100:3100"
+      - "${LOKI_PORT:-3100}:3100"
     command: ["-config.file=/etc/loki/local-config.yaml"]
 
   grafana:
     image: grafana/grafana:11.1.4
     ports:
-      - "3001:3000"
+      - "${GRAFANA_PORT:-3001}:3000"
     depends_on:
       - loki
       - prometheus
@@ -27,6 +27,8 @@ services:
   tempo:
     image: grafana/tempo:2.5.0
     ports:
-      - "3200:3200"
-      - "4317:4317"
+      - "${TEMPO_PORT:-3200}:3200"
+      - "${OTLP_GRPC_PORT:-4317}:4317"
     command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./tempo.yaml:/etc/tempo.yaml:ro

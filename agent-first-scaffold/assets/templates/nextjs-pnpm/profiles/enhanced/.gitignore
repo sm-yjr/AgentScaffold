@@ -1,0 +1,12 @@
+.next/
+node_modules/
+out/
+coverage/
+.env*
+.DS_Store
+__pycache__/
+*.pyc
+.worktrees/
+.codex/artifacts/
+.codex/reports/
+.codex/state/

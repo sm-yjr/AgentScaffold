@@ -16,6 +16,7 @@ EXIT_SUCCESS = 0
 EXIT_NON_EMPTY_TARGET = 2
 EXIT_TEMPLATE_RENDER_FAILURE = 3
 EXIT_SELF_CHECK_FAILURE = 4
+EXIT_INITIAL_COMMIT_FAILURE = 5
 
 VALID_TEMPLATES = {"nextjs-pnpm", "fastapi-uv"}
 VALID_PROFILES = {"base", "enhanced"}
@@ -131,6 +132,65 @@ def maybe_init_git_repo(target: Path) -> None:
     )
 
 
+def has_head_commit(target: Path) -> bool:
+    result = subprocess.run(
+        ["git", "rev-parse", "--verify", "HEAD"],
+        cwd=str(target),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.returncode == 0
+
+
+def ensure_initial_commit(target: Path) -> int:
+    if has_head_commit(target):
+        return EXIT_SUCCESS
+
+    add_result = subprocess.run(
+        ["git", "add", "-A"],
+        cwd=str(target),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if add_result.returncode != 0:
+        print(add_result.stdout.strip())
+        print(add_result.stderr.strip())
+        print("[ERROR] Failed to stage scaffold files for the initial commit.")
+        return EXIT_INITIAL_COMMIT_FAILURE
+
+    commit_result = subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Codex Scaffold",
+            "-c",
+            "user.email=codex-scaffold@local",
+            "commit",
+            "-m",
+            "chore: initial scaffold",
+        ],
+        cwd=str(target),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if commit_result.returncode == 0:
+        return EXIT_SUCCESS
+
+    stdout = commit_result.stdout.strip()
+    stderr = commit_result.stderr.strip()
+    message = f"{stdout}\n{stderr}".strip().lower()
+    if "nothing to commit" in message:
+        return EXIT_SUCCESS
+
+    print(stdout)
+    print(stderr)
+    print("[ERROR] Failed to create the initial scaffold commit.")
+    return EXIT_INITIAL_COMMIT_FAILURE
+
+
 def run_self_validation(skill_root: Path, target: Path) -> int:
     validator = skill_root / "scripts" / "validate_scaffold.py"
     result = subprocess.run(
@@ -182,6 +242,10 @@ def main() -> int:
     validation_state = run_self_validation(skill_root, target)
     if validation_state != EXIT_SUCCESS:
         return validation_state
+
+    commit_state = ensure_initial_commit(target)
+    if commit_state != EXIT_SUCCESS:
+        return commit_state
 
     print(f"[OK] Initialized scaffold '{args.template}' ({args.profile}) at {target}")
     return EXIT_SUCCESS
