@@ -1,0 +1,7 @@
+{
+  "url": "/docs",
+  "actions": [
+    { "type": "wait", "ms": 500 }
+  ],
+  "expectText": "Swagger UI"
+}

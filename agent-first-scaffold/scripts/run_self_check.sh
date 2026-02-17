@@ -215,10 +215,14 @@ expect_success python3 "$THROUGHPUT_NONCRIT/scripts/run_non_critical_checks.py" 
 [[ -f "$THROUGHPUT_NONCRIT/.codex/followups/noncritical-checks.md" ]]
 [[ -f "$THROUGHPUT_NONCRIT/.codex/reports/noncritical-checks.json" ]]
 
-echo "[12/22] Ensure lockfiles are generated and kept in scaffold"
+echo "[12/22] Ensure lockfiles are generated and nextjs delivery-loop doc is required"
 [[ -f "$NEXT_BASE/pnpm-lock.yaml" ]]
 [[ -f "$FASTAPI_BASE/uv.lock" ]]
 grep -q "playwright@1.52.0" "$NEXT_ENHANCED/pnpm-lock.yaml"
+BROKEN_NEXT_DELIVERY="$TMP_DIR/broken-next-delivery"
+expect_success python3 "$INIT" --template nextjs-pnpm --profile base --target "$BROKEN_NEXT_DELIVERY" --project-name "broken-next-delivery"
+rm -f "$BROKEN_NEXT_DELIVERY/docs/references/delivery-loop.md"
+expect_exit_code 1 python3 "$VALIDATE" --target "$BROKEN_NEXT_DELIVERY" --report stdout >/dev/null
 
 echo "[13/22] Ensure generated scaffolds do not contain bytecode artifacts"
 if find "$NEXT_BASE" "$FASTAPI_BASE" -type f \( -name "*.pyc" -o -name "*.pyo" -o -name "*.pyd" \) | grep -q .; then
@@ -255,7 +259,7 @@ do
   [[ -f "$NEXT_ENHANCED/$required" ]]
 done
 
-echo "[16/22] Ensure enhanced fastapi includes compatibility skills and stubs"
+echo "[16/22] Ensure enhanced fastapi includes embedded skills and full harness files"
 for required in \
   ".agents/skills/knowledge-base-steward/SKILL.md" \
   ".agents/skills/architecture-and-taste-guards/SKILL.md" \
@@ -266,6 +270,13 @@ for required in \
   ".agents/skills/pr-and-review-ops/SKILL.md" \
   ".agents/skills/ci-triage-and-recovery/SKILL.md" \
   ".agents/skills/entropy-gc-bot/SKILL.md" \
+  ".gitignore" \
+  ".harness/observability/docker-compose.yml" \
+  ".harness/observability/prometheus.yml" \
+  ".harness/observability/tempo.yaml" \
+  ".harness/observability/otelcol-config.yaml" \
+  "docs/architecture/golden-principles.md" \
+  "ui_scenarios/smoke.json" \
   "scripts/worktree_up.py" \
   "scripts/worktree_down.py" \
   "scripts/ui_run_playwright.mjs" \
@@ -278,6 +289,9 @@ for required in \
 do
   [[ -f "$FASTAPI_ENHANCED/$required" ]]
 done
+grep -q ".worktrees/" "$FASTAPI_ENHANCED/.gitignore"
+grep -q ".codex/artifacts/" "$FASTAPI_ENHANCED/.gitignore"
+grep -q "\"url\": \"/docs\"" "$FASTAPI_ENHANCED/ui_scenarios/smoke.json"
 
 echo "[17/22] Validate harness CLI help, no-HEAD remediation, and worktree lifecycle"
 expect_success python3 "$NEXT_ENHANCED/scripts/worktree_up.py" --help >/dev/null
@@ -380,12 +394,103 @@ expect_success python3 "$NEXT_ENHANCED/scripts/pr_sync_followups.py" --review-ac
 [[ -f "$NEXT_ENHANCED/.codex/followups/review_actions.json" ]]
 grep -q "\"action_items\"" "$NEXT_ENHANCED/.codex/followups/review_actions.json"
 
-echo "[22/22] Ensure fastapi enhanced stubs return not_implemented payloads"
-expect_success python3 "$FASTAPI_ENHANCED/scripts/worktree_up.py" --report "$FASTAPI_ENHANCED/.codex/reports/worktree-up-stub.json" >/dev/null
-grep -q "\"status\": \"not_implemented\"" "$FASTAPI_ENHANCED/.codex/reports/worktree-up-stub.json"
-grep -q "\"remediation\":" "$FASTAPI_ENHANCED/.codex/reports/worktree-up-stub.json"
-grep -q "\"capability_level\": \"compatibility_stub\"" "$FASTAPI_ENHANCED/.codex/reports/worktree-up-stub.json"
-expect_success node "$FASTAPI_ENHANCED/scripts/ui_run_playwright.mjs" --task stub >/dev/null
-grep -q "\"status\": \"not_implemented\"" "$FASTAPI_ENHANCED/.codex/artifacts/ui/stub/report.json"
+echo "[22/22] Ensure fastapi enhanced full harness commands produce expected artifacts"
+expect_success python3 "$FASTAPI_ENHANCED/scripts/worktree_up.py" --help >/dev/null
+expect_success python3 "$FASTAPI_ENHANCED/scripts/worktree_down.py" --help >/dev/null
+expect_success node "$FASTAPI_ENHANCED/scripts/ui_run_playwright.mjs" --help >/dev/null
+expect_success bash "$FASTAPI_ENHANCED/scripts/obs_up.sh" --help >/dev/null
+expect_success bash "$FASTAPI_ENHANCED/scripts/obs_down.sh" --help >/dev/null
+expect_success python3 "$FASTAPI_ENHANCED/scripts/obs_query.py" --help >/dev/null
+expect_success python3 "$FASTAPI_ENHANCED/scripts/evidence_record.py" --help >/dev/null
+expect_success python3 "$FASTAPI_ENHANCED/scripts/pr_create.py" --help >/dev/null
+expect_success python3 "$FASTAPI_ENHANCED/scripts/pr_sync_followups.py" --help >/dev/null
+expect_success python3 "$FASTAPI_ENHANCED/scripts/ci_triage.py" --help >/dev/null
+
+set +e
+FASTAPI_OBS_DOWN_MISSING_ARG_OUTPUT="$(bash "$FASTAPI_ENHANCED/scripts/obs_down.sh" --task 2>&1)"
+FASTAPI_OBS_DOWN_MISSING_ARG_RC=$?
+set -e
+[[ "$FASTAPI_OBS_DOWN_MISSING_ARG_RC" -eq 1 ]]
+echo "$FASTAPI_OBS_DOWN_MISSING_ARG_OUTPUT" | grep -q "missing value for --task"
+
+FASTAPI_OBS_FAIL_TASK="selfcheck-fastapi-obs-fail"
+expect_success python3 "$FASTAPI_ENHANCED/scripts/worktree_down.py" --task "$FASTAPI_OBS_FAIL_TASK" --remove-worktree >/dev/null
+git -C "$FASTAPI_ENHANCED" branch -D "codex/$FASTAPI_OBS_FAIL_TASK" >/dev/null 2>&1 || true
+set +e
+FASTAPI_OBS_FAIL_OUTPUT="$(PATH=/usr/bin:/bin python3 "$FASTAPI_ENHANCED/scripts/worktree_up.py" --task "$FASTAPI_OBS_FAIL_TASK" --with-obs 2>&1)"
+FASTAPI_OBS_FAIL_RC=$?
+set -e
+[[ "$FASTAPI_OBS_FAIL_RC" -eq 1 ]]
+echo "$FASTAPI_OBS_FAIL_OUTPUT" | grep -q '"error": "failed to start observability stack"'
+[[ ! -d "$FASTAPI_ENHANCED/.worktrees/$FASTAPI_OBS_FAIL_TASK/repo" ]]
+if git -C "$FASTAPI_ENHANCED" show-ref --verify --quiet "refs/heads/codex/$FASTAPI_OBS_FAIL_TASK"; then
+  echo "[FAIL] leaked branch after observability bootstrap failure: codex/$FASTAPI_OBS_FAIL_TASK"
+  exit 1
+fi
+
+FASTAPI_WORKTREE_TASK="selfcheck-fastapi-worktree"
+expect_success python3 "$FASTAPI_ENHANCED/scripts/worktree_up.py" \
+  --task "$FASTAPI_WORKTREE_TASK" \
+  --start-cmd "python3 -m http.server {port}" \
+  --ready-url "http://127.0.0.1:{port}" >/dev/null
+[[ -f "$FASTAPI_ENHANCED/.worktrees/$FASTAPI_WORKTREE_TASK/state.json" ]]
+grep -q "\"boot_ms\"" "$FASTAPI_ENHANCED/.worktrees/$FASTAPI_WORKTREE_TASK/state.json"
+expect_success python3 "$FASTAPI_ENHANCED/scripts/worktree_down.py" --task "$FASTAPI_WORKTREE_TASK" --remove-worktree >/dev/null
+[[ ! -f "$FASTAPI_ENHANCED/.worktrees/$FASTAPI_WORKTREE_TASK/state.json" ]]
+
+cat >"$FASTAPI_ENHANCED/ui_scenarios/self-check.json" <<'JSON'
+{
+  "url": "data:text/html,<html><body><h1>FastAPI Harness Smoke</h1></body></html>",
+  "actions": [],
+  "expectText": "FastAPI Harness Smoke"
+}
+JSON
+expect_success node "$FASTAPI_ENHANCED/scripts/ui_run_playwright.mjs" --scenario ui_scenarios/self-check.json --task selfcheck-fastapi-ui >/dev/null
+[[ -f "$FASTAPI_ENHANCED/.codex/artifacts/ui/selfcheck-fastapi-ui/report.json" ]]
+python3 - <<'PY' "$FASTAPI_ENHANCED/.codex/artifacts/ui/selfcheck-fastapi-ui/report.json"
+import json
+import sys
+
+payload = json.loads(open(sys.argv[1], encoding="utf-8").read())
+assert payload.get("ok") is True or payload.get("skipped") is True
+PY
+
+mkdir -p "$FASTAPI_ENHANCED/.codex/state/obs"
+cat >"$FASTAPI_ENHANCED/.codex/state/obs/selfcheck-fastapi.json" <<'JSON'
+{
+  "task": "selfcheck-fastapi",
+  "project": "obs_selfcheck_fastapi",
+  "ports": {
+    "prometheus": 19090,
+    "loki": 13100,
+    "grafana": 13001,
+    "tempo": 13200,
+    "otlp_grpc": 14317
+  }
+}
+JSON
+expect_success python3 "$FASTAPI_ENHANCED/scripts/obs_query.py" --task selfcheck-fastapi --kind promql --query up --mock >/dev/null
+[[ -f "$FASTAPI_ENHANCED/.codex/artifacts/obs/selfcheck-fastapi/promql-latest.json" ]]
+
+expect_success python3 "$FASTAPI_ENHANCED/scripts/evidence_record.py" --issue selfcheck-fastapi-issue --dry-run >/dev/null
+[[ -f "$FASTAPI_ENHANCED/.codex/artifacts/evidence/selfcheck-fastapi-issue/before_after.md" ]]
+
+mkdir -p "$FASTAPI_ENHANCED/.codex/reports"
+cat >"$FASTAPI_ENHANCED/.codex/reports/ci-failure-fastapi.log" <<'LOG'
+uv run ruff check .
+Found 2 errors.
+LOG
+expect_success python3 "$FASTAPI_ENHANCED/scripts/ci_triage.py" \
+  --log-file "$FASTAPI_ENHANCED/.codex/reports/ci-failure-fastapi.log" \
+  --report "$FASTAPI_ENHANCED/.codex/reports/ci-triage-fastapi.json" \
+  --followup "$FASTAPI_ENHANCED/.codex/followups/ci-fastapi.md" >/dev/null
+grep -q "\"category\": \"lint\"" "$FASTAPI_ENHANCED/.codex/reports/ci-triage-fastapi.json"
+[[ -f "$FASTAPI_ENHANCED/.codex/followups/ci-fastapi.md" ]]
+
+expect_success python3 "$FASTAPI_ENHANCED/scripts/pr_sync_followups.py" \
+  --review-actions-output "$FASTAPI_ENHANCED/.codex/followups/review_actions_fastapi.json" \
+  --output "$FASTAPI_ENHANCED/.codex/reports/pr-followups-fastapi.md" >/dev/null
+[[ -f "$FASTAPI_ENHANCED/.codex/followups/review_actions_fastapi.json" ]]
+grep -q "\"action_items\"" "$FASTAPI_ENHANCED/.codex/followups/review_actions_fastapi.json"
 
 echo "[OK] All self-check scenarios passed"

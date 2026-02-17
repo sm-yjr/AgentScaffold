@@ -1,14 +1,17 @@
 ---
 name: ui-legibility-harness
-description: FastAPI enhanced compatibility skill. This profile exposes the same interface as nextjs enhanced, with script stubs where full implementation is not available.
+description: Run browser scenarios and export DOM/screenshot/video/console/network artifacts for reproducible UI verification.
 ---
 
-# ui-legibility-harness
+# UI Legibility Harness
 
 ## Workflow
-1. Run the matching script entrypoint under scripts/.
-2. Read structured JSON output.
-3. If status is not_implemented, follow the remediation guidance and continue with manual or next-best automation.
+1. Ensure app is running (often via worktree harness).
+2. Run `node scripts/ui_run_playwright.mjs --scenario ui_scenarios/smoke.json --task <task> [--base-url <url>]`.
+3. Inspect artifacts in `.codex/artifacts/ui/<task>/`.
 
 ## Output Contract
-- JSON payload with: tool, status, message, remediation, capability_level, profile, next_steps.
+- `before.png`, `after.png`, `dom-before.html`, `dom-after.html`
+- `console.json`, `network.json`, `report.json`
+- `navigation.json`, `steps.json`
+- On failure: `failure.png`, `failure-dom.html`, `failure-context.json`

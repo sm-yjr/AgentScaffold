@@ -3,5 +3,5 @@
   "actions": [
     { "type": "wait", "ms": 500 }
   ],
-  "expectText": "Get started"
+  "expectText": "Agent-first scaffold is ready."
 }

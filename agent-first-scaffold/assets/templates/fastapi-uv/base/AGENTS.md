@@ -81,7 +81,7 @@ Build and maintain `{{PROJECT_NAME}}` with an agent-first workflow.
 
 When `{{PROFILE}}` is `enhanced`, also use:
 
-- `.agents/skills/` for repo-embedded compatibility skills
+- `.agents/skills/` for repo-embedded harness skills
 - `scripts/create_worktree.sh`
 - `scripts/new_exec_plan.py`
 - `scripts/close_exec_plan.py`

@@ -14,7 +14,7 @@ Core tools:
 - Ruff
 - pytest
 
-Enhanced profile compatibility entrypoints:
+Enhanced profile harness entrypoints:
 
 - scripts/new_exec_plan.py
 - scripts/close_exec_plan.py
@@ -28,4 +28,4 @@ Enhanced profile compatibility entrypoints:
 - scripts/check_taste_invariants.py
 - scripts/check_automerge_allowlist.py
 
-Some entrypoints are compatibility stubs in this template and emit status=not_implemented with remediation guidance.
+Observability stack config lives under `.harness/observability/` and is orchestrated via `scripts/obs_up.sh` / `scripts/obs_down.sh`.

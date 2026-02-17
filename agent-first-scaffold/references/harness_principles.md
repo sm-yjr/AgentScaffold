@@ -94,7 +94,7 @@ Principle:
 
 Enforcement:
 
-- Enhanced nextjs profile ships worktree/runtime harness scripts
+- Enhanced profiles ship worktree/runtime harness scripts (`nextjs-pnpm` and `fastapi-uv`)
 - UI evidence generation (`scripts/ui_run_playwright.mjs`)
 - Task-scoped observability helpers (`scripts/obs_up.sh --task`, `scripts/obs_query.py --task`)
 - Evidence packaging (`scripts/evidence_record.py`)

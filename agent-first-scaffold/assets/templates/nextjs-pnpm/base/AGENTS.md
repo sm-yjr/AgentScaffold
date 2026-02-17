@@ -13,6 +13,7 @@ Build and maintain `{{PROJECT_NAME}}` with an agent-first workflow.
 5. `docs/product-specs/index.md`
 6. `docs/exec-plans/tech-debt-tracker.md`
 7. `docs/quality/gradecard.md`
+8. `docs/references/delivery-loop.md`
 
 ## Operating Model
 
@@ -41,6 +42,7 @@ Build and maintain `{{PROJECT_NAME}}` with an agent-first workflow.
 - `docs/references/nextjs-pnpm.md`: stack guide and commands
 - `docs/references/ci-and-lint.md`: CI and mechanical rules
 - `docs/references/harness-skills.md`: embedded harness skill map
+- `docs/references/delivery-loop.md`: executable PR-to-merge iteration loop
 - `docs/quality/gradecard.md`: quality grades by domain/layer
 
 ## Development Loop

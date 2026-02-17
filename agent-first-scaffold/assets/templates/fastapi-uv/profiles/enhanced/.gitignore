@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.mypy_cache/
+.DS_Store
+.next/
+node_modules/
+out/
+coverage/
+.env*
+.worktrees/
+.codex/artifacts/
+.codex/reports/
+.codex/state/

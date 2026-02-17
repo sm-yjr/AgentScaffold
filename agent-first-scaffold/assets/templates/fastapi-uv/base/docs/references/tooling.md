@@ -14,5 +14,5 @@ Core tools:
 - Ruff
 - pytest
 
-Enhanced profile adds compatibility harness entrypoints and repo-embedded skills.
+Enhanced profile adds full harness entrypoints and repo-embedded skills.
 See [docs/references/harness-skills.md](harness-skills.md) when profile is `enhanced`.

@@ -93,6 +93,7 @@ For `nextjs-pnpm` enhanced profile, scaffold must also include:
   - `scripts/check_taste_invariants.py`
 - Observability harness config at `.harness/observability/docker-compose.yml`
 - Tempo config at `.harness/observability/tempo.yaml`
+- OpenTelemetry collector config at `.harness/observability/otelcol-config.yaml`
 - Scenario fixtures under `ui_scenarios/`
 - Artifact roots for deterministic outputs:
   - `.worktrees/<task>/state.json`
@@ -104,4 +105,23 @@ For `nextjs-pnpm` enhanced profile, scaffold must also include:
 For `fastapi-uv` enhanced profile, scaffold must include:
 
 - Same embedded skill names as nextjs enhanced under `.agents/skills/*/SKILL.md`
-- Compatibility script entrypoints for harness tooling that return structured `status=not_implemented` responses when full implementations are not provided.
+- Harness scripts:
+  - `scripts/new_exec_plan.py`, `scripts/close_exec_plan.py`, `scripts/update_docs_index.py`
+  - `scripts/worktree_up.py`, `scripts/worktree_down.py`, `scripts/find_free_port.py`
+  - `scripts/ui_run_playwright.mjs`
+  - `scripts/obs_up.sh`, `scripts/obs_down.sh`, `scripts/obs_query.py`
+  - `scripts/evidence_record.py`
+  - `scripts/pr_create.py`, `scripts/pr_sync_followups.py`
+  - `scripts/ci_triage.py`
+  - `scripts/check_automerge_allowlist.py`
+  - `scripts/check_taste_invariants.py`
+- Observability harness config at `.harness/observability/docker-compose.yml`
+- Tempo config at `.harness/observability/tempo.yaml`
+- OpenTelemetry collector config at `.harness/observability/otelcol-config.yaml`
+- Scenario fixtures under `ui_scenarios/`
+- Artifact roots for deterministic outputs:
+  - `.worktrees/<task>/state.json`
+  - `.codex/artifacts/ui/<task>/...`
+  - `.codex/artifacts/obs/<task-or-global>/<kind>-latest.json`
+  - `.codex/state/obs/<task>.json`
+  - `.codex/artifacts/evidence/<issue>/before_after.md`

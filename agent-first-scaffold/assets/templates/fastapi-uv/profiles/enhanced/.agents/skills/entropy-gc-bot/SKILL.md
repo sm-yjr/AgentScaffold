@@ -1,14 +1,16 @@
 ---
 name: entropy-gc-bot
-description: FastAPI enhanced compatibility skill. This profile exposes the same interface as nextjs enhanced, with script stubs where full implementation is not available.
+description: Run recurring cleanup checks, create low-risk PRs, and gate automerge with allowlist enforcement.
 ---
 
-# entropy-gc-bot
+# Entropy GC Bot
 
 ## Workflow
-1. Run the matching script entrypoint under scripts/.
-2. Read structured JSON output.
-3. If status is not_implemented, follow the remediation guidance and continue with manual or next-best automation.
+1. Run doc/quality refresh scripts in write mode.
+2. Verify allowlist with `python3 scripts/check_automerge_allowlist.py`.
+3. Open PR via workflow automation.
+4. Enable automerge only if allowlist passes.
 
-## Output Contract
-- JSON payload with: tool, status, message, remediation, capability_level, profile, next_steps.
+## Notes
+- Repairs must be semantic (real markdown links), not token stuffing.
+- `last_verified` is intentional metadata and should not be auto-refreshed by gardening.

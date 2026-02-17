@@ -1,14 +1,21 @@
 ---
 name: observability-harness
-description: FastAPI enhanced compatibility skill. This profile exposes the same interface as nextjs enhanced, with script stubs where full implementation is not available.
+description: Manage ephemeral observability stack and query logs/metrics/traces with structured output.
 ---
 
-# observability-harness
+# Observability Harness
 
 ## Workflow
-1. Run the matching script entrypoint under scripts/.
-2. Read structured JSON output.
-3. If status is not_implemented, follow the remediation guidance and continue with manual or next-best automation.
+1. `bash scripts/obs_up.sh --task <task>`
+2. Query with `python3 scripts/obs_query.py --task <task> --kind <logql|promql|traceql> --query <expr>`
+3. `bash scripts/obs_down.sh --task <task>`
+
+`obs_up` starts Prometheus/Loki/Grafana/Tempo plus an OpenTelemetry Collector:
+- OTLP gRPC ingress at `ports.otlp_grpc`
+- Prometheus-exported OTLP metrics at `ports.otel_metrics`
+- Collector telemetry scraped by Prometheus for stable baseline signals (`up`, `otelcol_*`)
 
 ## Output Contract
-- JSON payload with: tool, status, message, remediation, capability_level, profile, next_steps.
+- Query report JSON defaults to `.codex/artifacts/obs/<task-or-global>/<kind>-latest.json`
+- Use `--report stdout` for terminal-only output, or `--report <path>` to override file output
+- Task state stored under `.codex/state/obs/<task>.json`

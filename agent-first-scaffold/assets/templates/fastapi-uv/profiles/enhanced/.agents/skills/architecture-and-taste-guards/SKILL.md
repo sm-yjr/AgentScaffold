@@ -1,14 +1,31 @@
 ---
 name: architecture-and-taste-guards
-description: FastAPI enhanced compatibility skill. This profile exposes the same interface as nextjs enhanced, with script stubs where full implementation is not available.
+description: Enforce layer boundaries, Providers constraints, and taste invariants using remediation-first lint output.
 ---
 
-# architecture-and-taste-guards
+# Architecture and Taste Guards
+
+## Overview
+Keep code quality enforceable with mechanical guardrails.
+
+## Preconditions
+- `ARCHITECTURE.md` and `docs/architecture/layers.json` exist
 
 ## Workflow
-1. Run the matching script entrypoint under scripts/.
-2. Read structured JSON output.
-3. If status is not_implemented, follow the remediation guidance and continue with manual or next-best automation.
+1. Run `python3 scripts/check_architecture_rules.py`.
+2. Run `python3 scripts/check_layer_dependencies.py`.
+3. Run `python3 scripts/check_taste_invariants.py`.
+4. Apply remediation from lint output, with `layers.json` as the single architecture source of truth.
 
 ## Output Contract
-- JSON payload with: tool, status, message, remediation, capability_level, profile, next_steps.
+- Deterministic lint output with `rule`, `violation`, `remediation`, `doc_link`
+
+## Validation
+- CI + local lint scripts must pass
+
+## Failure Modes
+- Missing docs contracts
+- Layer dependency drift
+
+## Escalation
+Escalate only when rule changes require architecture decisions.

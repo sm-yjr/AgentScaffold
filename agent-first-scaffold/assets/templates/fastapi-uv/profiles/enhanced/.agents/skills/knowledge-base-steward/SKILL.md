@@ -1,14 +1,34 @@
 ---
 name: knowledge-base-steward
-description: FastAPI enhanced compatibility skill. This profile exposes the same interface as nextjs enhanced, with script stubs where full implementation is not available.
+description: Maintain docs as system of record by creating and updating execution plans, design/spec indexes, and metadata with machine-verifiable checks.
 ---
 
-# knowledge-base-steward
+# Knowledge Base Steward
+
+## Overview
+Create or update docs artifacts that agents rely on for progressive disclosure.
+
+## Preconditions
+- Python 3.12+
+- Repo has `docs/` tree from scaffold
 
 ## Workflow
-1. Run the matching script entrypoint under scripts/.
-2. Read structured JSON output.
-3. If status is not_implemented, follow the remediation guidance and continue with manual or next-best automation.
+1. Generate an execution plan with `python3 scripts/new_exec_plan.py --title <title> [--issue <url>] [--pr <url>]`.
+2. Update docs indexes using `python3 scripts/update_docs_index.py`.
+3. Close completed plans with `python3 scripts/close_exec_plan.py`.
+4. Validate with `python3 scripts/validate_knowledge_base.py`.
 
 ## Output Contract
-- JSON payload with: tool, status, message, remediation, capability_level, profile, next_steps.
+- Plan files under `docs/exec-plans/active/` or `docs/exec-plans/completed/`
+- Updated docs indexes
+- Optional machine report via `--report`
+
+## Validation
+`python3 scripts/validate_knowledge_base.py`
+
+## Failure Modes
+- Missing docs tree
+- Invalid slug/path
+
+## Escalation
+Escalate only when product intent conflicts across existing docs.

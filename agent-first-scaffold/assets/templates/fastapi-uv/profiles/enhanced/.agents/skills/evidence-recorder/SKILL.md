@@ -1,14 +1,15 @@
 ---
 name: evidence-recorder
-description: FastAPI enhanced compatibility skill. This profile exposes the same interface as nextjs enhanced, with script stubs where full implementation is not available.
+description: Produce before/after evidence packages for bug reproduction and verification.
 ---
 
-# evidence-recorder
+# Evidence Recorder
 
 ## Workflow
-1. Run the matching script entrypoint under scripts/.
-2. Read structured JSON output.
-3. If status is not_implemented, follow the remediation guidance and continue with manual or next-best automation.
+1. `python3 scripts/evidence_record.py --issue <slug> --before-ref <ref> --after-ref <ref>`
+2. Review outputs under `.codex/artifacts/evidence/<slug>/`
 
 ## Output Contract
-- JSON payload with: tool, status, message, remediation, capability_level, profile, next_steps.
+- before and after UI artifacts
+- `before_after.md` summary
+- `report.json` with stage context (`ref`, `commit`, `port`, commands, outcomes)

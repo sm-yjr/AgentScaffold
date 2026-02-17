@@ -1,14 +1,12 @@
 ---
 name: ci-triage-and-recovery
-description: FastAPI enhanced compatibility skill. This profile exposes the same interface as nextjs enhanced, with script stubs where full implementation is not available.
+description: Classify CI failures and output reproducible local commands and remediation guidance.
 ---
 
-# ci-triage-and-recovery
+# CI Triage and Recovery
 
 ## Workflow
-1. Run the matching script entrypoint under scripts/.
-2. Read structured JSON output.
-3. If status is not_implemented, follow the remediation guidance and continue with manual or next-best automation.
-
-## Output Contract
-- JSON payload with: tool, status, message, remediation, capability_level, profile, next_steps.
+1. `python3 scripts/ci_triage.py --run-id <id>` or `--log-file <path>`
+2. Inspect `.codex/reports/ci-triage.json`
+3. Inspect `.codex/followups/ci.md` and execute suggested actions.
+4. Optional: `--rerun-failed` to retry failed CI jobs.

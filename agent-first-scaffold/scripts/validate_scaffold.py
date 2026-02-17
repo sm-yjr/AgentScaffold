@@ -72,6 +72,7 @@ NEXTJS_ENHANCED_HARNESS_FILES = [
     ".harness/observability/docker-compose.yml",
     ".harness/observability/prometheus.yml",
     ".harness/observability/tempo.yaml",
+    ".harness/observability/otelcol-config.yaml",
     "docs/architecture/golden-principles.md",
     "ui_scenarios/smoke.json",
     "scripts/new_exec_plan.py",
@@ -105,7 +106,13 @@ FASTAPI_ENHANCED_SKILL_FILES = [
 ]
 
 FASTAPI_ENHANCED_HARNESS_FILES = [
+    ".gitignore",
+    ".harness/observability/docker-compose.yml",
+    ".harness/observability/prometheus.yml",
+    ".harness/observability/tempo.yaml",
+    "docs/architecture/golden-principles.md",
     "docs/references/harness-skills.md",
+    "ui_scenarios/smoke.json",
     "scripts/new_exec_plan.py",
     "scripts/close_exec_plan.py",
     "scripts/update_docs_index.py",
@@ -123,16 +130,6 @@ FASTAPI_ENHANCED_HARNESS_FILES = [
     "scripts/check_automerge_allowlist.py",
     "scripts/check_taste_invariants.py",
 ]
-
-FASTAPI_STUB_REQUIRED_FIELDS = {
-    "tool",
-    "status",
-    "message",
-    "remediation",
-    "capability_level",
-    "profile",
-    "next_steps",
-}
 
 
 def parse_args() -> argparse.Namespace:
@@ -484,24 +481,6 @@ def run_repo_lints(report: dict, root: Path) -> None:
         add_check(report, name, passed, details)
 
 
-def parse_json_from_output(raw: str) -> dict | None:
-    text = raw.strip()
-    if not text:
-        return None
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        pass
-
-    match = re.search(r"(\{.*\})\s*$", text, flags=re.DOTALL)
-    if not match:
-        return None
-    try:
-        return json.loads(match.group(1))
-    except json.JSONDecodeError:
-        return None
-
-
 def validate_template_specific(report: dict, root: Path, template: str | None) -> None:
     if template == "nextjs-pnpm":
         required = [
@@ -513,6 +492,7 @@ def validate_template_specific(report: dict, root: Path, template: str | None) -
             ".eslintrc.json",
             "app/page.tsx",
             "docs/references/harness-skills.md",
+            "docs/references/delivery-loop.md",
         ]
         missing = [p for p in required if not (root / p).exists()]
         add_check(
@@ -822,7 +802,7 @@ def validate_enhanced_profile(report: dict, root: Path, template: str | None, pr
             report,
             "enhanced-fastapi-skill-files",
             not skill_missing,
-            "all embedded compatibility skills present"
+            "all embedded harness skills present"
             if not skill_missing
             else f"missing: {', '.join(skill_missing)}",
         )
@@ -830,9 +810,21 @@ def validate_enhanced_profile(report: dict, root: Path, template: str | None, pr
             report,
             "enhanced-fastapi-harness-files",
             not harness_missing,
-            "all fastapi compatibility harness files present"
+            "all fastapi harness files present"
             if not harness_missing
             else f"missing: {', '.join(harness_missing)}",
+        )
+        gitignore_path = root / ".gitignore"
+        gitignore_text = gitignore_path.read_text(encoding="utf-8") if gitignore_path.exists() else ""
+        ignores_harness_artifacts = all(
+            token in gitignore_text
+            for token in [".worktrees/", ".codex/artifacts/", ".codex/reports/", ".codex/state/"]
+        )
+        add_check(
+            report,
+            "enhanced-fastapi-gitignore-harness",
+            ignores_harness_artifacts,
+            ".gitignore excludes worktree/codex harness artifacts",
         )
         add_check(
             report,
@@ -892,41 +884,6 @@ def validate_enhanced_profile(report: dict, root: Path, template: str | None, pr
                 name,
                 result.returncode == 0,
                 "help command executed" if result.returncode == 0 else (result.stderr.strip() or result.stdout.strip()),
-            )
-
-        stub_contract_checks = [
-            ("enhanced-fastapi-stub-worktree-up", [sys.executable, "scripts/worktree_up.py"]),
-            ("enhanced-fastapi-stub-obs-query", [sys.executable, "scripts/obs_query.py"]),
-            ("enhanced-fastapi-stub-evidence-record", [sys.executable, "scripts/evidence_record.py"]),
-            ("enhanced-fastapi-stub-pr-create", [sys.executable, "scripts/pr_create.py"]),
-            ("enhanced-fastapi-stub-ci-triage", [sys.executable, "scripts/ci_triage.py"]),
-        ]
-        for name, command in stub_contract_checks:
-            result = subprocess.run(
-                command,
-                cwd=str(root),
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if result.returncode != 0:
-                add_check(report, name, False, result.stderr.strip() or result.stdout.strip() or "stub command failed")
-                continue
-
-            payload = parse_json_from_output(result.stdout or result.stderr)
-            if payload is None:
-                add_check(report, name, False, "stub command did not emit parseable JSON")
-                continue
-
-            missing_fields = sorted(FASTAPI_STUB_REQUIRED_FIELDS - set(payload.keys()))
-            status_ok = payload.get("status") == "not_implemented"
-            add_check(
-                report,
-                name,
-                not missing_fields and status_ok,
-                "stub contract valid"
-                if (not missing_fields and status_ok)
-                else f"missing fields: {', '.join(missing_fields) or 'none'}; status={payload.get('status')}",
             )
     else:
         add_check(
