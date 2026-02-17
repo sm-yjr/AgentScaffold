@@ -75,7 +75,7 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], int, int]:
     return metadata, 0, end_idx
 
 
-def upsert_frontmatter(text: str, owner: str, last_verified: str, last_gardened: str) -> str:
+def upsert_frontmatter(text: str, owner: str, last_verified: str) -> str:
     lines = text.splitlines()
     metadata, start, end = parse_frontmatter(text)
 
@@ -86,7 +86,6 @@ def upsert_frontmatter(text: str, owner: str, last_verified: str, last_gardened:
                 "---",
                 f"owner: {owner}",
                 f"last_verified: {last_verified}",
-                f"last_gardened: {last_gardened}",
                 "---",
                 "",
                 body,
@@ -95,7 +94,6 @@ def upsert_frontmatter(text: str, owner: str, last_verified: str, last_gardened:
         )
 
     metadata["owner"] = owner
-    metadata["last_gardened"] = last_gardened
     metadata.setdefault("last_verified", last_verified)
 
     rebuilt = ["---"]
@@ -170,16 +168,22 @@ def resolve_reference(source_rel: str, link: str) -> str:
 
 
 def has_crosslink(source_rel: str, text: str, token: str) -> bool:
-    normalized_token = normalize_relative(token.rstrip("/"))
-    if normalized_token and normalized_token in text:
-        return True
+    raw_token = token.rstrip("/")
+    token_candidates = {
+        normalize_relative(raw_token),
+        resolve_reference(source_rel, raw_token),
+    }
+    expects_directory = token.endswith("/")
 
     for raw_link in LINK_PATTERN.findall(text):
         link = clean_link_target(raw_link)
         if not link or link.startswith(("http://", "https://", "mailto:")):
             continue
         resolved = resolve_reference(source_rel, link).rstrip("/")
-        if resolved == normalized_token:
+        if expects_directory:
+            if any(resolved == candidate or resolved.startswith(f"{candidate}/") for candidate in token_candidates):
+                return True
+        elif resolved in token_candidates:
             return True
     return False
 
@@ -349,14 +353,14 @@ def apply_low_risk_repairs(root: Path, template: str | None) -> list[dict[str, s
         owner = metadata.get("owner", "").strip() or "docs-steward"
         last_verified = metadata.get("last_verified", "").strip() or today
 
-        new_text = upsert_frontmatter(text, owner=owner, last_verified=last_verified, last_gardened=today)
+        new_text = upsert_frontmatter(text, owner=owner, last_verified=last_verified)
         if new_text != text:
             path.write_text(new_text, encoding="utf-8")
             repairs.append(
                 {
                     "type": "metadata_repair",
                     "file": rel,
-                    "action": "updated owner/last_gardened and preserved last_verified",
+                    "action": "updated owner and preserved last_verified",
                 }
             )
 

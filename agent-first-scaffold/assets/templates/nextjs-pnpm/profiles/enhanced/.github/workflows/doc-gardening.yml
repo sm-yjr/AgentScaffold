@@ -20,7 +20,28 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Scan doc gardening findings
+        run: python3 scripts/doc_gardening.py --stale-days 30 --report .codex/reports/doc-gardening-scan.json
+
+      - name: Decide whether repairs are needed
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path(".codex/reports/doc-gardening-scan.json").read_text(encoding="utf-8"))
+          findings = int(report.get("summary", {}).get("post_repair_findings", 0))
+          with open(Path.cwd() / ".codex" / "reports" / "doc-gardening.json", "w", encoding="utf-8") as fh:
+            json.dump(report, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+          with open(Path.cwd() / ".github_env_tmp", "w", encoding="utf-8") as fh:
+            fh.write(f"NEED_REPAIR={'1' if findings > 0 else '0'}\n")
+          PY
+          cat .github_env_tmp >> "$GITHUB_ENV"
+          rm .github_env_tmp
+
       - name: Run doc gardening repair
+        if: env.NEED_REPAIR == '1'
         run: python3 scripts/doc_gardening.py --write --stale-days 30 --report .codex/reports/doc-gardening.json
 
       - name: Upload doc gardening report
@@ -31,6 +52,7 @@ jobs:
           if-no-files-found: error
 
       - name: Evaluate automerge allowlist
+        if: env.NEED_REPAIR == '1'
         run: |
           set +e
           python3 scripts/check_automerge_allowlist.py --report .codex/reports/doc-gardening-automerge.json
@@ -43,6 +65,7 @@ jobs:
           exit 0
 
       - name: Create Pull Request
+        if: env.NEED_REPAIR == '1'
         id: cpr
         uses: peter-evans/create-pull-request@v7
         with:
@@ -52,7 +75,7 @@ jobs:
           body: |
             Automated doc gardening repair run.
 
-            - Executed `python3 scripts/doc_gardening.py --write --stale-days 30`.
+            - Executed `python3 scripts/doc_gardening.py --stale-days 30` and conditionally `--write` only when findings exist.
             - Uploaded report artifact `doc-gardening-report`.
             - Auto-merge is gated by `scripts/check_automerge_allowlist.py`.
           labels: maintenance, automated, doc-gardening

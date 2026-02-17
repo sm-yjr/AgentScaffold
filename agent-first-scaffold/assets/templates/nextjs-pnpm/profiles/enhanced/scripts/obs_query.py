@@ -18,6 +18,12 @@ def write_report(destination: str, report: dict) -> None:
     out = Path(destination).expanduser().resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(payload + "\n", encoding="utf-8")
+    print(f"[OK] wrote {out}")
+
+
+def default_report_path(root: Path, task: str, kind: str) -> str:
+    task_bucket = task if task else "global"
+    return str((root / ".codex" / "artifacts" / "obs" / task_bucket / f"{kind}-latest.json").resolve())
 
 
 def fetch_json(url: str) -> dict:
@@ -59,11 +65,12 @@ def main() -> int:
     parser.add_argument("--endpoint", default="")
     parser.add_argument("--task", default="")
     parser.add_argument("--mock", action="store_true")
-    parser.add_argument("--report", default="stdout")
+    parser.add_argument("--report", default="")
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parents[1]
     task_state = None
+    report_destination = args.report or default_report_path(root, args.task, args.kind)
 
     try:
         if args.task:
@@ -77,7 +84,7 @@ def main() -> int:
             "task": args.task,
             "error": str(exc),
         }
-        write_report(args.report, report)
+        write_report(report_destination, report)
         return 1
 
     if args.mock:
@@ -89,7 +96,7 @@ def main() -> int:
             "task": args.task or None,
             "data": {"result": [{"value": [0, "1"]}]},
         }
-        write_report(args.report, report)
+        write_report(report_destination, report)
         return 0
 
     endpoint = resolve_endpoint(args.kind, args.endpoint, task_state)
@@ -109,7 +116,7 @@ def main() -> int:
             "endpoint": endpoint,
             "data": data,
         }
-        write_report(args.report, report)
+        write_report(report_destination, report)
         return 0
     except Exception as exc:
         report = {
@@ -121,7 +128,7 @@ def main() -> int:
             "endpoint": endpoint,
             "error": str(exc),
         }
-        write_report(args.report, report)
+        write_report(report_destination, report)
         return 1
 
 

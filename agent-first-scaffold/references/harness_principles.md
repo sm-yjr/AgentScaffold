@@ -84,6 +84,7 @@ Enforcement:
   - merge-mode aware non-critical checks with follow-up artifact generation and CI-visible summaries/artifacts
   - throughput-first default merge behavior with explicit strict override
   - auto-PR cleanup with low-risk automerge gated by `scripts/check_automerge_allowlist.py`
+  - doc-gardening scan-before-write flow to avoid no-op maintenance PR churn
 
 ## 7) Improve agent legibility across execution surfaces
 

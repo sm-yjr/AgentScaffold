@@ -11,5 +11,6 @@ description: Manage ephemeral observability stack and query logs/metrics/traces 
 3. `bash scripts/obs_down.sh --task <task>`
 
 ## Output Contract
-- Query report JSON under `.codex/artifacts/obs/`
+- Query report JSON defaults to `.codex/artifacts/obs/<task-or-global>/<kind>-latest.json`
+- Use `--report stdout` for terminal-only output, or `--report <path>` to override file output
 - Task state stored under `.codex/state/obs/<task>.json`
