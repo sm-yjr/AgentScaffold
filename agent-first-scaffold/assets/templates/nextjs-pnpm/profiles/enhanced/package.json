@@ -17,6 +17,7 @@
     "layers:check": "python3 scripts/check_layer_dependencies.py",
     "ci-doc-sync:check": "python3 scripts/check_ci_docs_sync.py",
     "noncritical:check": "python3 scripts/run_non_critical_checks.py",
+    "budget:check": "python3 scripts/budget_check.py",
     "taste:check": "python3 scripts/check_taste_invariants.py --severity all",
     "taste:check:hard": "python3 scripts/check_taste_invariants.py --severity hard",
     "taste:check:soft": "python3 scripts/check_taste_invariants.py --severity soft",
@@ -29,6 +30,7 @@
     "evidence:record": "python3 scripts/evidence_record.py",
     "pr:create": "python3 scripts/pr_create.py",
     "pr:sync-followups": "python3 scripts/pr_sync_followups.py",
+    "pr:merge": "python3 scripts/pr_merge.py",
     "ci:triage": "python3 scripts/ci_triage.py",
     "check": "pnpm format && pnpm lint && pnpm typecheck && pnpm test && pnpm knowledge:check && pnpm architecture:check && pnpm layers:check && pnpm ci-doc-sync:check"
   },

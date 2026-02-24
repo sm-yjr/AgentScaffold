@@ -22,6 +22,9 @@ REQUIRED = [
     "docs/exec-plans/tech-debt-tracker.md",
     "docs/generated/db-schema.md",
     "docs/product-specs/index.md",
+    "docs/RELIABILITY.md",
+    "docs/SECURITY.md",
+    "docs/quality/budgets.json",
     "docs/quality/gradecard.md",
 ]
 
@@ -31,6 +34,8 @@ REQUIRED_LINKS = [
     "docs/design-docs/core-beliefs.md",
     "docs/exec-plans/tech-debt-tracker.md",
     "docs/product-specs/index.md",
+    "docs/RELIABILITY.md",
+    "docs/SECURITY.md",
     "docs/quality/gradecard.md",
 ]
 
@@ -39,6 +44,8 @@ STATIC_METADATA_REQUIRED = {
     "docs/design-docs/index.md",
     "docs/design-docs/core-beliefs.md",
     "docs/product-specs/index.md",
+    "docs/RELIABILITY.md",
+    "docs/SECURITY.md",
     "docs/quality/gradecard.md",
     "docs/references/ci-and-lint.md",
     "docs/references/tooling.md",
@@ -164,6 +171,8 @@ def validate_crosslinks(root: Path, template: str | None, errors: list[str]) -> 
         "ARCHITECTURE.md": [
             "docs/design-docs/index.md",
             "docs/exec-plans/",
+            "docs/RELIABILITY.md",
+            "docs/SECURITY.md",
         ],
         "docs/design-docs/index.md": [
             "core-beliefs.md",
@@ -188,6 +197,16 @@ def validate_crosslinks(root: Path, template: str | None, errors: list[str]) -> 
         "docs/references/tooling.md": [
             "docs/references/ci-and-lint.md",
             "ARCHITECTURE.md",
+            "docs/RELIABILITY.md",
+            "docs/SECURITY.md",
+            "scripts/budget_check.py",
+        ],
+        "docs/RELIABILITY.md": [
+            "docs/quality/budgets.json",
+            "docs/SECURITY.md",
+        ],
+        "docs/SECURITY.md": [
+            "docs/RELIABILITY.md",
         ],
     }
 

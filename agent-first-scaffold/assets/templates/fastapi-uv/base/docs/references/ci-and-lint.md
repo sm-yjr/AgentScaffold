@@ -27,5 +27,6 @@ Throughput mode follow-up visibility:
 
 - Follow-up markdown is appended to `$GITHUB_STEP_SUMMARY` when present.
 - `.codex/followups/` is uploaded as CI artifact (`noncritical-followups`).
+- Performance budgets are evaluated by `scripts/budget_check.py` via non-critical checks and written to `.codex/reports/budgets.json`.
 
 Sync validator: [scripts/check_ci_docs_sync.py](../../scripts/check_ci_docs_sync.py)

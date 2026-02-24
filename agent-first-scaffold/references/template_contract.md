@@ -27,9 +27,13 @@ Every scaffold must include the following paths:
 - `docs/exec-plans/tech-debt-tracker.md`
 - `docs/generated/db-schema.md`
 - `docs/product-specs/index.md`
+- `docs/RELIABILITY.md`
+- `docs/SECURITY.md`
 - `docs/references/`
+- `docs/quality/budgets.json`
 - `docs/quality/gradecard.md`
 - `.github/workflows/ci.yml`
+- `scripts/budget_check.py`
 - `scripts/validate_knowledge_base.py`
 - `scripts/check_architecture_rules.py`
 - `scripts/check_layer_dependencies.py`
@@ -49,6 +53,7 @@ Every scaffold must include the following paths:
 - CI workflow and docs command map stay synchronized via mechanical checks
 - Merge strategy is explicit: strict blocking or throughput follow-up
 - Key docs include freshness metadata (`owner`, `last_verified`) and pass staleness checks
+- Reliability and security docs are first-class system-of-record entries and pass staleness checks
 - Template copy skips transient bytecode artifacts (`__pycache__/`, `*.pyc`, `*.pyo`, `*.pyd`)
 
 ## Template-Specific Requirements
@@ -88,12 +93,14 @@ For `nextjs-pnpm` enhanced profile, scaffold must also include:
   - `scripts/obs_up.sh`, `scripts/obs_down.sh`, `scripts/obs_query.py`
   - `scripts/evidence_record.py`
   - `scripts/pr_create.py`, `scripts/pr_sync_followups.py`
+  - `scripts/pr_merge.py`
   - `scripts/ci_triage.py`
   - `scripts/check_automerge_allowlist.py`
   - `scripts/check_taste_invariants.py`
 - Observability harness config at `.harness/observability/docker-compose.yml`
 - Tempo config at `.harness/observability/tempo.yaml`
 - OpenTelemetry collector config at `.harness/observability/otelcol-config.yaml`
+- OTEL collector logs pipeline must route `.worktrees/*/dev.log` into Loki
 - Scenario fixtures under `ui_scenarios/`
 - Artifact roots for deterministic outputs:
   - `.worktrees/<task>/state.json`
@@ -112,12 +119,14 @@ For `fastapi-uv` enhanced profile, scaffold must include:
   - `scripts/obs_up.sh`, `scripts/obs_down.sh`, `scripts/obs_query.py`
   - `scripts/evidence_record.py`
   - `scripts/pr_create.py`, `scripts/pr_sync_followups.py`
+  - `scripts/pr_merge.py`
   - `scripts/ci_triage.py`
   - `scripts/check_automerge_allowlist.py`
   - `scripts/check_taste_invariants.py`
 - Observability harness config at `.harness/observability/docker-compose.yml`
 - Tempo config at `.harness/observability/tempo.yaml`
 - OpenTelemetry collector config at `.harness/observability/otelcol-config.yaml`
+- OTEL collector logs pipeline must route `.worktrees/*/dev.log` into Loki
 - Scenario fixtures under `ui_scenarios/`
 - Artifact roots for deterministic outputs:
   - `.worktrees/<task>/state.json`

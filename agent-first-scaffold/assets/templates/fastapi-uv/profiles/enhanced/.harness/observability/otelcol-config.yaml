@@ -3,6 +3,11 @@ receivers:
     protocols:
       grpc:
         endpoint: 0.0.0.0:4317
+  filelog/worktree_dev:
+    include:
+      - /repo/.worktrees/*/dev.log
+    include_file_path: true
+    start_at: beginning
 
 processors:
   batch: {}
@@ -16,6 +21,8 @@ exporters:
     endpoint: 0.0.0.0:9464
     resource_to_telemetry_conversion:
       enabled: true
+  loki:
+    endpoint: http://loki:3100/loki/api/v1/push
 
 service:
   telemetry:
@@ -30,3 +37,7 @@ service:
       receivers: [otlp]
       processors: [batch]
       exporters: [prometheus]
+    logs:
+      receivers: [filelog/worktree_dev]
+      processors: [batch]
+      exporters: [loki]

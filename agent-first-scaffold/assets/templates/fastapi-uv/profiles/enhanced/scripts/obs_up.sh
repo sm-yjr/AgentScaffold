@@ -137,6 +137,7 @@ export GRAFANA_PORT
 export TEMPO_PORT
 export OTLP_GRPC_PORT="$OTLP_PORT"
 export OTEL_METRICS_PORT
+export REPO_ROOT="$ROOT"
 
 if ! command -v docker >/dev/null 2>&1; then
   emit_json_error \

@@ -16,6 +16,7 @@ When profile is `enhanced`, this template ships repo-embedded skills under `.age
 7. `pr-and-review-ops`
 8. `ci-triage-and-recovery`
 9. `entropy-gc-bot`
+10. `merge-ops`
 
 These expose the same skill names as the Next.js enhanced profile so agents can discover a consistent interface while keeping FastAPI-specific runtime defaults.
 
@@ -35,6 +36,7 @@ Capability boundary for this profile:
   - `python3 scripts/obs_query.py --task <task> --kind <logql|promql|traceql> --query <expr>`
   - `bash scripts/obs_down.sh --task <task>`
   - compose assets under `.harness/observability/` (`docker-compose.yml`, `prometheus.yml`, `tempo.yaml`, `otelcol-config.yaml`)
+  - OTEL collector forwards `.worktrees/*/dev.log` to Loki; log queries can target `launching:` bootstrap lines
   - state/report paths:
     - `.codex/state/obs/<task>.json`
     - `.codex/artifacts/obs/<task-or-global>/<kind>-latest.json`
@@ -44,5 +46,6 @@ Capability boundary for this profile:
 - PR/CI loop:
   - `python3 scripts/pr_create.py`
   - `python3 scripts/pr_sync_followups.py`
+  - `python3 scripts/pr_merge.py`
   - `python3 scripts/ci_triage.py`
   - `python3 scripts/check_automerge_allowlist.py`

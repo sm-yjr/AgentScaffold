@@ -13,7 +13,9 @@ Build and maintain `{{PROJECT_NAME}}` with an agent-first workflow.
 5. `docs/product-specs/index.md`
 6. `docs/exec-plans/tech-debt-tracker.md`
 7. `docs/quality/gradecard.md`
-8. `docs/references/delivery-loop.md`
+8. `docs/RELIABILITY.md`
+9. `docs/SECURITY.md`
+10. `docs/references/delivery-loop.md`
 
 ## Operating Model
 
@@ -39,6 +41,8 @@ Build and maintain `{{PROJECT_NAME}}` with an agent-first workflow.
 - `docs/exec-plans/tech-debt-tracker.md`: known debt and cleanup queue
 - `docs/generated/db-schema.md`: generated schema references
 - `docs/product-specs/index.md`: product behavior specs
+- `docs/RELIABILITY.md`: SLOs, budgets, incident loop, and recovery policy
+- `docs/SECURITY.md`: threat model, sensitive data handling, and dependency policy
 - `docs/references/nextjs-pnpm.md`: stack guide and commands
 - `docs/references/ci-and-lint.md`: CI and mechanical rules
 - `docs/references/harness-skills.md`: embedded harness skill map

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -83,6 +84,19 @@ def main() -> int:
         )
     if (root / "scripts" / "check_taste_invariants.py").exists():
         checks.append(("taste-invariants-soft", [sys.executable, "scripts/check_taste_invariants.py", "--severity", "soft"]))
+    if (root / "scripts" / "budget_check.py").exists():
+        budget_command = [
+            sys.executable,
+            "scripts/budget_check.py",
+            "--mode",
+            merge_mode,
+            "--report",
+            ".codex/reports/budgets.json",
+        ]
+        task_hint = os.environ.get("CODEX_TASK", "").strip()
+        if task_hint:
+            budget_command.extend(["--task", task_hint])
+        checks.append(("performance-budgets", budget_command))
 
     if not checks:
         print("[OK] no non-critical checks available in this profile")

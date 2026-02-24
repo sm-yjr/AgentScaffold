@@ -40,6 +40,7 @@ Enforcement:
 - Required docs tree checks in `validate_scaffold.py`
 - Repo-local `scripts/validate_knowledge_base.py` runs in CI
 - Active/completed plan READMEs enforce progress log and decision log capture
+- Reliability and security are explicit first-class docs (`docs/RELIABILITY.md`, `docs/SECURITY.md`) with freshness metadata
 - Enhanced profile includes docs stewardship scripts (`new_exec_plan.py`, `close_exec_plan.py`, `update_docs_index.py`)
 
 ## 4) Encode constraints mechanically, not socially
@@ -84,6 +85,7 @@ Enforcement:
   - merge-mode aware non-critical checks with follow-up artifact generation and CI-visible summaries/artifacts
   - throughput-first default merge behavior with explicit strict override
   - auto-PR cleanup with low-risk automerge gated by `scripts/check_automerge_allowlist.py`
+  - deterministic merge gate script (`scripts/pr_merge.py`) wired to review actions, CI checks, and allowlist policies
   - doc-gardening scan-before-write flow to avoid no-op maintenance PR churn
 
 ## 7) Improve agent legibility across execution surfaces
@@ -97,4 +99,17 @@ Enforcement:
 - Enhanced profiles ship worktree/runtime harness scripts (`nextjs-pnpm` and `fastapi-uv`)
 - UI evidence generation (`scripts/ui_run_playwright.mjs`)
 - Task-scoped observability helpers (`scripts/obs_up.sh --task`, `scripts/obs_query.py --task`)
+- OTEL collector filelog pipeline routes `.worktrees/*/dev.log` to Loki for LogQL-readable runtime logs
 - Evidence packaging (`scripts/evidence_record.py`)
+
+## 8) Turn performance targets into executable budget gates
+
+Principle:
+
+- Startup and journey latency targets should be checked by scripts, not only documented.
+
+Enforcement:
+
+- Budget definitions in `docs/quality/budgets.json`
+- Mechanical checker `scripts/budget_check.py` writes reports and follow-up artifacts
+- `scripts/run_non_critical_checks.py` executes budgets in strict/throughput merge modes

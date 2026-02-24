@@ -14,6 +14,10 @@ description: Manage ephemeral observability stack and query logs/metrics/traces 
 - OTLP gRPC ingress at `ports.otlp_grpc`
 - Prometheus-exported OTLP metrics at `ports.otel_metrics`
 - Collector telemetry scraped by Prometheus for stable baseline signals (`up`, `otelcol_*`)
+- Filelog-to-Loki pipeline for worktree logs (`.worktrees/*/dev.log`)
+
+Example log query:
+- `python3 scripts/obs_query.py --task <task> --kind logql --query '{filename=~".*dev\\.log"} |= "launching:"'`
 
 ## Output Contract
 - Query report JSON defaults to `.codex/artifacts/obs/<task-or-global>/<kind>-latest.json`

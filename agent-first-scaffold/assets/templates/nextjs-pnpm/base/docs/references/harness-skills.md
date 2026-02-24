@@ -16,5 +16,6 @@ When profile is `enhanced`, the repository includes embedded skills under `.agen
 7. `pr-and-review-ops`
 8. `ci-triage-and-recovery`
 9. `entropy-gc-bot`
+10. `merge-ops`
 
 Each skill defines a deterministic workflow and output contract so agents can gather context without manual copy/paste.

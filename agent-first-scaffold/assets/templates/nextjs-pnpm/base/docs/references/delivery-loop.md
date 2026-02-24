@@ -79,6 +79,7 @@ Commands:
 pnpm check
 python3 scripts/validate_knowledge_base.py
 python3 scripts/run_non_critical_checks.py --report .codex/reports/noncritical-checks.json
+python3 scripts/budget_check.py --task <task> --mode {{MERGE_MODE}} --report .codex/reports/budgets.json
 node scripts/ui_run_playwright.mjs --scenario ui_scenarios/smoke.json --task <task> --base-url <ready_url>
 python3 scripts/evidence_record.py --issue <issue-slug> --before-ref origin/main --after-ref HEAD
 ```
@@ -86,7 +87,9 @@ python3 scripts/evidence_record.py --issue <issue-slug> --before-ref origin/main
 Artifacts:
 
 - `.codex/reports/noncritical-checks.json`
+- `.codex/reports/budgets.json`
 - `.codex/followups/noncritical-checks.md` (written when throughput mode records non-critical failures)
+- `.codex/followups/budgets.md` (written when throughput mode records budget violations)
 - `.codex/artifacts/ui/<task>/report.json` and UI artifacts
 - `.codex/artifacts/evidence/<issue-slug>/before_after.md`
 - `.codex/artifacts/evidence/<issue-slug>/report.json`
@@ -160,7 +163,26 @@ Stop condition:
 - CI follow-ups are resolved or intentionally tracked.
 - If any condition fails, return to Step 3.
 
-### 6) Close execution plan and clean up
+### 6) Merge with safety gates
+
+Commands:
+
+```bash
+python3 scripts/pr_merge.py --pr <pr-number-or-url> --report .codex/reports/pr-merge.json
+python3 scripts/pr_merge.py --pr <pr-number-or-url> --require-evidence --evidence-report .codex/artifacts/evidence/<issue-slug>/report.json --execute --report .codex/reports/pr-merge.json
+```
+
+Artifacts:
+
+- `.codex/reports/pr-merge.json`
+- `.codex/reports/automerge-allowlist.json`
+
+Stop condition:
+
+- `pr_merge` reports `merge_ready=true`.
+- Merge is executed only after deterministic gates pass.
+
+### 7) Close execution plan and clean up
 
 Commands:
 
@@ -192,6 +214,7 @@ python3 scripts/pr_create.py --title "fix: signup validation" --plan docs/exec-p
 gh pr create --title "fix: signup validation" --body-file .codex/reports/pr-body.md
 python3 scripts/pr_sync_followups.py --output .codex/reports/pr-followups.md --review-output .codex/followups/review.md --review-actions-output .codex/followups/review_actions.json
 python3 scripts/ci_triage.py --run-id <run-id> --report .codex/reports/ci-triage.json --followup .codex/followups/ci.md
+python3 scripts/pr_merge.py --pr <pr-number-or-url> --require-evidence --evidence-report .codex/artifacts/evidence/issue-123/report.json --execute --report .codex/reports/pr-merge.json
 python3 scripts/close_exec_plan.py --slug fix-signup-validation --note "merged in PR #456"
 python3 scripts/worktree_down.py --task issue-123 --remove-worktree
 ```

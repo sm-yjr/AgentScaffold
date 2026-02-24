@@ -78,6 +78,17 @@ expect_success python3 "$INIT" --template fastapi-uv --profile base --target "$B
 rm -rf "$BROKEN_DOCS/docs/exec-plans"
 expect_exit_code 1 python3 "$VALIDATE" --target "$BROKEN_DOCS" --report stdout >/dev/null
 
+echo "[6b/22] Ensure missing RELIABILITY/SECURITY docs fail validation"
+BROKEN_RELIABILITY="$TMP_DIR/broken-reliability"
+expect_success python3 "$INIT" --template nextjs-pnpm --profile base --target "$BROKEN_RELIABILITY" --project-name "broken-reliability"
+rm -f "$BROKEN_RELIABILITY/docs/RELIABILITY.md"
+expect_exit_code 1 python3 "$VALIDATE" --target "$BROKEN_RELIABILITY" --report stdout >/dev/null
+
+BROKEN_SECURITY="$TMP_DIR/broken-security"
+expect_success python3 "$INIT" --template fastapi-uv --profile base --target "$BROKEN_SECURITY" --project-name "broken-security"
+rm -f "$BROKEN_SECURITY/docs/SECURITY.md"
+expect_exit_code 1 python3 "$VALIDATE" --target "$BROKEN_SECURITY" --report stdout >/dev/null
+
 echo "[7/22] Ensure code-level layer and Providers violations fail validation"
 BROKEN_LAYERS_NEXT="$TMP_DIR/broken-layers-next"
 expect_success python3 "$INIT" --template nextjs-pnpm --profile base --target "$BROKEN_LAYERS_NEXT" --project-name "broken-layers-next"
@@ -245,11 +256,13 @@ for required in \
   ".agents/skills/pr-and-review-ops/SKILL.md" \
   ".agents/skills/ci-triage-and-recovery/SKILL.md" \
   ".agents/skills/entropy-gc-bot/SKILL.md" \
+  ".agents/skills/merge-ops/SKILL.md" \
   "scripts/worktree_up.py" \
   "scripts/worktree_down.py" \
   "scripts/ui_run_playwright.mjs" \
   "scripts/obs_query.py" \
   "scripts/evidence_record.py" \
+  "scripts/pr_merge.py" \
   "scripts/ci_triage.py" \
   "scripts/check_automerge_allowlist.py" \
   "docs/architecture/golden-principles.md" \
@@ -270,6 +283,7 @@ for required in \
   ".agents/skills/pr-and-review-ops/SKILL.md" \
   ".agents/skills/ci-triage-and-recovery/SKILL.md" \
   ".agents/skills/entropy-gc-bot/SKILL.md" \
+  ".agents/skills/merge-ops/SKILL.md" \
   ".gitignore" \
   ".harness/observability/docker-compose.yml" \
   ".harness/observability/prometheus.yml" \
@@ -284,6 +298,7 @@ for required in \
   "scripts/obs_down.sh" \
   "scripts/obs_query.py" \
   "scripts/evidence_record.py" \
+  "scripts/pr_merge.py" \
   "scripts/pr_sync_followups.py" \
   "scripts/ci_triage.py"
 do
@@ -303,6 +318,7 @@ expect_success python3 "$NEXT_ENHANCED/scripts/obs_query.py" --help >/dev/null
 expect_success python3 "$NEXT_ENHANCED/scripts/evidence_record.py" --help >/dev/null
 expect_success python3 "$NEXT_ENHANCED/scripts/pr_create.py" --help >/dev/null
 expect_success python3 "$NEXT_ENHANCED/scripts/pr_sync_followups.py" --help >/dev/null
+expect_success python3 "$NEXT_ENHANCED/scripts/pr_merge.py" --help >/dev/null
 expect_success python3 "$NEXT_ENHANCED/scripts/ci_triage.py" --help >/dev/null
 expect_success python3 "$NEXT_ENHANCED/scripts/check_automerge_allowlist.py" --help >/dev/null
 expect_success python3 "$NEXT_ENHANCED/scripts/check_taste_invariants.py" --help >/dev/null
@@ -404,6 +420,7 @@ expect_success python3 "$FASTAPI_ENHANCED/scripts/obs_query.py" --help >/dev/nul
 expect_success python3 "$FASTAPI_ENHANCED/scripts/evidence_record.py" --help >/dev/null
 expect_success python3 "$FASTAPI_ENHANCED/scripts/pr_create.py" --help >/dev/null
 expect_success python3 "$FASTAPI_ENHANCED/scripts/pr_sync_followups.py" --help >/dev/null
+expect_success python3 "$FASTAPI_ENHANCED/scripts/pr_merge.py" --help >/dev/null
 expect_success python3 "$FASTAPI_ENHANCED/scripts/ci_triage.py" --help >/dev/null
 
 set +e

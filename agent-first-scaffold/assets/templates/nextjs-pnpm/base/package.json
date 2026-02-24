@@ -17,6 +17,7 @@
     "layers:check": "python3 scripts/check_layer_dependencies.py",
     "ci-doc-sync:check": "python3 scripts/check_ci_docs_sync.py",
     "noncritical:check": "python3 scripts/run_non_critical_checks.py",
+    "budget:check": "python3 scripts/budget_check.py",
     "check": "pnpm format && pnpm lint && pnpm typecheck && pnpm test && pnpm knowledge:check && pnpm architecture:check && pnpm layers:check && pnpm ci-doc-sync:check"
   },
   "dependencies": {

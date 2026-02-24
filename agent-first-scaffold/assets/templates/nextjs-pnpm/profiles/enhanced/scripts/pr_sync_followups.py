@@ -92,7 +92,7 @@ def build_review_actions(snapshot: dict[str, object] | None, error: str) -> dict
     if open_questions:
         action_items.append("Reply to open reviewer questions in PR comments.")
     if not action_items:
-        action_items.append("No blocking feedback detected; validate final diff and prepare merge.")
+        action_items.append("No blocking feedback detected; run `python3 scripts/pr_merge.py --report .codex/reports/pr-merge.json`.")
 
     return {
         "status": "ok",

@@ -28,8 +28,12 @@ REQUIRED_COMMON_FILES = [
     "docs/exec-plans/tech-debt-tracker.md",
     "docs/generated/db-schema.md",
     "docs/product-specs/index.md",
+    "docs/RELIABILITY.md",
+    "docs/SECURITY.md",
+    "docs/quality/budgets.json",
     "docs/quality/gradecard.md",
     ".github/workflows/ci.yml",
+    "scripts/budget_check.py",
     "scripts/run_non_critical_checks.py",
     "scripts/validate_knowledge_base.py",
     "scripts/check_architecture_rules.py",
@@ -44,6 +48,8 @@ REQUIRED_AGENT_LINKS = [
     "docs/design-docs/core-beliefs.md",
     "docs/exec-plans/tech-debt-tracker.md",
     "docs/product-specs/index.md",
+    "docs/RELIABILITY.md",
+    "docs/SECURITY.md",
     "docs/quality/gradecard.md",
 ]
 
@@ -53,6 +59,7 @@ ENHANCED_REQUIRED_FILES = [
     "scripts/doc_gardening.py",
     "scripts/quality_grade_refresh.py",
     "scripts/create_worktree.sh",
+    "scripts/pr_merge.py",
 ]
 
 NEXTJS_ENHANCED_SKILL_FILES = [
@@ -65,6 +72,7 @@ NEXTJS_ENHANCED_SKILL_FILES = [
     ".agents/skills/pr-and-review-ops/SKILL.md",
     ".agents/skills/ci-triage-and-recovery/SKILL.md",
     ".agents/skills/entropy-gc-bot/SKILL.md",
+    ".agents/skills/merge-ops/SKILL.md",
 ]
 
 NEXTJS_ENHANCED_HARNESS_FILES = [
@@ -88,6 +96,7 @@ NEXTJS_ENHANCED_HARNESS_FILES = [
     "scripts/evidence_record.py",
     "scripts/pr_create.py",
     "scripts/pr_sync_followups.py",
+    "scripts/pr_merge.py",
     "scripts/ci_triage.py",
     "scripts/check_automerge_allowlist.py",
     "scripts/check_taste_invariants.py",
@@ -103,6 +112,7 @@ FASTAPI_ENHANCED_SKILL_FILES = [
     ".agents/skills/pr-and-review-ops/SKILL.md",
     ".agents/skills/ci-triage-and-recovery/SKILL.md",
     ".agents/skills/entropy-gc-bot/SKILL.md",
+    ".agents/skills/merge-ops/SKILL.md",
 ]
 
 FASTAPI_ENHANCED_HARNESS_FILES = [
@@ -110,6 +120,7 @@ FASTAPI_ENHANCED_HARNESS_FILES = [
     ".harness/observability/docker-compose.yml",
     ".harness/observability/prometheus.yml",
     ".harness/observability/tempo.yaml",
+    ".harness/observability/otelcol-config.yaml",
     "docs/architecture/golden-principles.md",
     "docs/references/harness-skills.md",
     "ui_scenarios/smoke.json",
@@ -126,6 +137,7 @@ FASTAPI_ENHANCED_HARNESS_FILES = [
     "scripts/evidence_record.py",
     "scripts/pr_create.py",
     "scripts/pr_sync_followups.py",
+    "scripts/pr_merge.py",
     "scripts/ci_triage.py",
     "scripts/check_automerge_allowlist.py",
     "scripts/check_taste_invariants.py",
@@ -457,6 +469,45 @@ def validate_ci_mechanical_rules(report: dict, root: Path, template: str | None)
         )
 
 
+def validate_otel_logs_pipeline(report: dict, root: Path) -> None:
+    compose_path = root / ".harness" / "observability" / "docker-compose.yml"
+    otel_path = root / ".harness" / "observability" / "otelcol-config.yaml"
+
+    if not compose_path.exists() or not otel_path.exists():
+        add_check(
+            report,
+            "enhanced-otel-logs-pipeline",
+            False,
+            "missing observability compose or otel collector config",
+        )
+        return
+
+    compose_text = compose_path.read_text(encoding="utf-8")
+    otel_text = otel_path.read_text(encoding="utf-8")
+
+    has_repo_mount = "/repo:ro" in compose_text
+    has_filelog_receiver = "filelog/worktree_dev" in otel_text
+    has_logs_pipeline = re.search(r"pipelines:\s*(?:.|\n)*?\n\s+logs:\n", otel_text) is not None
+    has_loki_exporter = re.search(r"exporters:\s*(?:.|\n)*?\n\s+loki:\n", otel_text) is not None
+    includes_devlog_glob = "/repo/.worktrees/*/dev.log" in otel_text
+
+    valid = (
+        has_repo_mount
+        and has_filelog_receiver
+        and has_logs_pipeline
+        and has_loki_exporter
+        and includes_devlog_glob
+    )
+    add_check(
+        report,
+        "enhanced-otel-logs-pipeline",
+        valid,
+        "OTEL logs pipeline routes worktree dev.log to Loki"
+        if valid
+        else "missing one of: /repo mount, filelog receiver, logs pipeline, loki exporter, dev.log include glob",
+    )
+
+
 def run_repo_lints(report: dict, root: Path) -> None:
     checks = [
         ("knowledge-lint-runtime", [sys.executable, "scripts/validate_knowledge_base.py"]),
@@ -518,6 +569,7 @@ def validate_template_specific(report: dict, root: Path, template: str | None) -
                     "layers:check",
                     "ci-doc-sync:check",
                     "noncritical:check",
+                    "budget:check",
                 ]
                 missing_scripts = [name for name in checks if name not in scripts]
                 package_manager = str(package_json.get("packageManager", ""))
@@ -600,8 +652,9 @@ def validate_template_specific(report: dict, root: Path, template: str | None) -
             has_layers_target = "layers:" in makefile_text
             has_ci_doc_sync_target = "ci-doc-sync:" in makefile_text
             has_noncritical_target = "noncritical:" in makefile_text
+            has_budget_target = "budget:" in makefile_text
             has_check_dependency = (
-                "check: format lint test knowledge architecture layers ci-doc-sync" in makefile_text
+                "check: format lint test knowledge architecture layers ci-doc-sync budget" in makefile_text
             )
             add_check(
                 report,
@@ -611,9 +664,10 @@ def validate_template_specific(report: dict, root: Path, template: str | None) -
                     and has_layers_target
                     and has_ci_doc_sync_target
                     and has_noncritical_target
+                    and has_budget_target
                     and has_check_dependency
                 ),
-                "Makefile includes architecture/layers/ci-doc-sync/noncritical targets and check wiring",
+                "Makefile includes architecture/layers/ci-doc-sync/noncritical/budget targets and check wiring",
             )
         else:
             add_check(report, "fastapi-makefile-architecture", False, "Makefile missing")
@@ -689,6 +743,7 @@ def validate_enhanced_profile(report: dict, root: Path, template: str | None, pr
         "actions/setup-python@v5" in quality_text and 'python-version: "3.12"' in quality_text,
         "quality refresh workflow sets up Python 3.12",
     )
+    validate_otel_logs_pipeline(report, root)
     if template == "nextjs-pnpm":
         skill_missing = [path for path in NEXTJS_ENHANCED_SKILL_FILES if not (root / path).exists()]
         harness_missing = [path for path in NEXTJS_ENHANCED_HARNESS_FILES if not (root / path).exists()]
@@ -770,6 +825,7 @@ def validate_enhanced_profile(report: dict, root: Path, template: str | None, pr
             ("enhanced-help-evidence-record", [sys.executable, "scripts/evidence_record.py", "--help"]),
             ("enhanced-help-pr-create", [sys.executable, "scripts/pr_create.py", "--help"]),
             ("enhanced-help-pr-sync", [sys.executable, "scripts/pr_sync_followups.py", "--help"]),
+            ("enhanced-help-pr-merge", [sys.executable, "scripts/pr_merge.py", "--help"]),
             ("enhanced-help-ci-triage", [sys.executable, "scripts/ci_triage.py", "--help"]),
             (
                 "enhanced-help-check-automerge-allowlist",
@@ -861,6 +917,7 @@ def validate_enhanced_profile(report: dict, root: Path, template: str | None, pr
             ("enhanced-help-evidence-record", [sys.executable, "scripts/evidence_record.py", "--help"]),
             ("enhanced-help-pr-create", [sys.executable, "scripts/pr_create.py", "--help"]),
             ("enhanced-help-pr-sync", [sys.executable, "scripts/pr_sync_followups.py", "--help"]),
+            ("enhanced-help-pr-merge", [sys.executable, "scripts/pr_merge.py", "--help"]),
             ("enhanced-help-ci-triage", [sys.executable, "scripts/ci_triage.py", "--help"]),
             (
                 "enhanced-help-check-automerge-allowlist",

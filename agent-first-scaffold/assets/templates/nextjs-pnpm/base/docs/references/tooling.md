@@ -5,7 +5,7 @@ last_verified: {{GENERATED_DATE}}
 
 # Tooling Reference
 
-Related docs: [ARCHITECTURE.md](../../ARCHITECTURE.md), [docs/references/ci-and-lint.md](ci-and-lint.md), [docs/references/harness-skills.md](harness-skills.md)
+Related docs: [ARCHITECTURE.md](../../ARCHITECTURE.md), [docs/references/ci-and-lint.md](ci-and-lint.md), [docs/references/harness-skills.md](harness-skills.md), [docs/RELIABILITY.md](../RELIABILITY.md), [docs/SECURITY.md](../SECURITY.md)
 
 Core tools:
 
@@ -22,3 +22,5 @@ Enhanced profile harness tools:
 - Worktree lifecycle scripts (`scripts/worktree_up.py`, `scripts/worktree_down.py`)
 - Observability helpers (`scripts/obs_up.sh --task <task>`, `scripts/obs_down.sh --task <task>`, `scripts/obs_query.py --task <task>`)
 - PR/CI automation scripts (`scripts/pr_create.py`, `scripts/pr_sync_followups.py`, `scripts/ci_triage.py`)
+- Safe merge gate (`scripts/pr_merge.py`)
+- Performance budget checker ([scripts/budget_check.py](../../scripts/budget_check.py))

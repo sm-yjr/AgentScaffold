@@ -1,4 +1,4 @@
-.PHONY: check format lint test knowledge architecture layers ci-doc-sync noncritical
+.PHONY: check format lint test knowledge architecture layers ci-doc-sync noncritical budget
 
 format:
 	uv run ruff format --check .
@@ -24,4 +24,7 @@ ci-doc-sync:
 noncritical:
 	python3 scripts/run_non_critical_checks.py
 
-check: format lint test knowledge architecture layers ci-doc-sync
+budget:
+	python3 scripts/budget_check.py
+
+check: format lint test knowledge architecture layers ci-doc-sync budget

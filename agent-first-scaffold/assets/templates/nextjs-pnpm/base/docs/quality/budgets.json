@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "startup": {
+    "max_boot_ms": 800
+  },
+  "trace": {
+    "max_span_ms": 2000,
+    "query": "{resource.service.namespace=\"codex\"}"
+  }
+}
