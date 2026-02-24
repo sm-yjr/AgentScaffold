@@ -1,1 +1,9 @@
 .DS_Store
+
+# Ignore generated / local assets
+agent-first-scaffold.zip
+beyond-rate-limits.md
+codex-cli-agent-config.md
+harness-engineering.md
+unrolling-the-codex-agent-loop.zh-Hans-CN.md
+工程编排：在以智能体为先的世界中利用 Codex _ OpenAI --- Harness engineering_ leveraging Codex in an agent-first world _ OpenAI.pdf
